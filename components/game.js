@@ -96,11 +96,11 @@ export class GeodeShiftGame {
   }
 
   /**
-   * Launch or replay any unlocked level directly.
+   * Launch or replay any level (0..4) directly.
    * @param {number} index
    */
   startLevel(index = 0) {
-    if (!this.progress.isUnlocked(index)) return;
+    if (index < 0 || index >= LEVELS.length) return;
     this.sfx.unlock();
     this.mode = 'playing';
     this.score = 0;
@@ -184,6 +184,10 @@ export class GeodeShiftGame {
   }
 
   update(dt, input) {
+    if (this.mode === 'paused') {
+      return;
+    }
+
     this.elapsed += dt;
     this.environment.update(dt);
     this.waterCurrents.update(dt, this.elapsed);

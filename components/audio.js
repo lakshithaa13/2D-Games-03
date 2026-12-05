@@ -5,7 +5,8 @@
 export class SoundEffects {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    this.musicMuted = false;
+    this.sfxMuted = false;
     this.musicRunning = false;
     this.musicGain = null;
     this.droneOscA = null;
@@ -24,23 +25,32 @@ export class SoundEffects {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    if (!this.muted && !this.musicRunning) {
+    if (!this.musicMuted && !this.musicRunning) {
       this.startMusic();
     }
   }
 
-  setMuted(muted) {
-    this.muted = Boolean(muted);
+  setMusicMuted(muted) {
+    this.musicMuted = Boolean(muted);
     if (this.musicGain && this.ctx) {
       this.musicGain.gain.setTargetAtTime(
-        this.muted ? 0 : 0.065,
+        this.musicMuted ? 0 : 0.065,
         this.ctx.currentTime,
         0.08
       );
     }
-    if (!this.muted && !this.musicRunning && this.ctx) {
+    if (!this.musicMuted && !this.musicRunning && this.ctx) {
       this.startMusic();
     }
+  }
+
+  setSfxMuted(muted) {
+    this.sfxMuted = Boolean(muted);
+  }
+
+  setMuted(muted) {
+    this.setMusicMuted(muted);
+    this.setSfxMuted(muted);
   }
 
   startMusic() {
@@ -53,7 +63,7 @@ export class SoundEffects {
     filter.frequency.setValueAtTime(420, now);
 
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.setValueAtTime(this.muted ? 0 : 0.065, now);
+    this.musicGain.gain.setValueAtTime(this.musicMuted ? 0 : 0.065, now);
 
     filter.connect(this.musicGain);
     this.musicGain.connect(this.ctx.destination);
@@ -80,7 +90,7 @@ export class SoundEffects {
     // Gentle crystalline cavern arpeggio every 1.6s
     const scale = [293.66, 349.23, 440.0, 523.25, 587.33, 440.0]; // D4 F4 A4 C5 D5 A4
     this.arpTimer = window.setInterval(() => {
-      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      if (this.musicMuted || !this.ctx || this.ctx.state !== 'running') return;
       const freq = scale[this.arpStep % scale.length];
       this.arpStep += 1;
 
@@ -106,7 +116,7 @@ export class SoundEffects {
    * @param {number} tension
    */
   playRatchetClick(tension = 0.5) {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     const osc = this.ctx.createOscillator();
@@ -129,7 +139,7 @@ export class SoundEffects {
    * @param {boolean} attached
    */
   playChainLatch(attached) {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     const osc = this.ctx.createOscillator();
@@ -152,7 +162,7 @@ export class SoundEffects {
    * @param {number} facetIndex
    */
   playCrystalChime(facetIndex = 0) {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const notes = [523.25, 659.25, 783.99];
     const freq = notes[facetIndex % notes.length];
@@ -176,7 +186,7 @@ export class SoundEffects {
    * Soft arcane jump whoosh.
    */
   playJump() {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -195,7 +205,7 @@ export class SoundEffects {
    * Resonant pulse wave burst.
    */
   playPulse() {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -215,7 +225,7 @@ export class SoundEffects {
    * @param {number} strain
    */
   playBargeGroan(strain = 0.5) {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     const osc = this.ctx.createOscillator();
@@ -238,7 +248,7 @@ export class SoundEffects {
    * Sharp crystalline shatter / damage sound.
    */
   playDamage() {
-    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this.sfxMuted || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     const osc = this.ctx.createOscillator();

@@ -57,7 +57,8 @@ const btnCloseInstructions = document.getElementById('btn-close-instructions');
 
 const settingsModal = document.getElementById('settings-modal');
 const btnCloseSettings = document.getElementById('btn-close-settings');
-const optAudio = document.getElementById('opt-audio');
+const optMusic = document.getElementById('opt-music');
+const optSfx = document.getElementById('opt-sfx');
 const optShake = document.getElementById('opt-shake');
 
 const logicalSize = {
@@ -145,16 +146,11 @@ function renderLevelSelector(summary, currentIndex) {
     btn.className = 'level-chip';
     if (item.completed) btn.classList.add('completed');
     if (item.index === currentIndex) btn.classList.add('active');
-    btn.disabled = !item.unlocked;
-    btn.title = item.unlocked
-      ? `${item.name}${item.bestScore ? ` (Best: ${item.bestScore})` : ''}`
-      : `Complete Level ${item.index} to unlock`;
-    btn.textContent = item.completed
-      ? `${item.numeral} ✓`
-      : item.unlocked
-      ? item.numeral
-      : `${item.numeral} 🔒`;
+    btn.title = `${item.name}${item.bestScore ? ` (Best: ${item.bestScore})` : ''}`;
+    btn.textContent = item.completed ? `${item.numeral} ✓` : item.numeral;
     btn.addEventListener('click', () => {
+      settingsModal.classList.remove('visible');
+      instructionsModal.classList.remove('visible');
       game.startLevel(item.index);
     });
     levelSelectEl.appendChild(btn);
@@ -237,6 +233,8 @@ input.setActionHandlers({
 });
 
 btnStart.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
+  instructionsModal.classList.remove('visible');
   if (game.mode === 'paused') {
     game.togglePause();
   } else if (game.mode === 'gameover') {
@@ -244,15 +242,19 @@ btnStart.addEventListener('click', () => {
   } else if (game.mode === 'victory') {
     game.startNewRun();
   } else {
-    game.startLevel(game.progress.unlockedLevel);
+    game.startLevel(0);
   }
 });
 
 btnOverlayRestart.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
+  instructionsModal.classList.remove('visible');
   game.restartCurrentLevel();
 });
 
 btnMainMenu.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
+  instructionsModal.classList.remove('visible');
   game.returnToMenu();
 });
 
@@ -261,6 +263,7 @@ btnMenuLevels.addEventListener('click', () => {
 });
 
 btnInstructions.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
   instructionsModal.classList.add('visible');
 });
 
@@ -269,19 +272,25 @@ btnCloseInstructions.addEventListener('click', () => {
 });
 
 btnMenuSettings.addEventListener('click', () => {
+  instructionsModal.classList.remove('visible');
   settingsModal.classList.add('visible');
 });
 
 btnLevels.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
+  instructionsModal.classList.remove('visible');
+  levelSelectWrap.classList.remove('hidden');
+  renderLevelSelector(game.progress.getSummary(), game.levelIndex);
   if (game.mode === 'playing') {
     game.togglePause();
   } else {
-    renderLevelSelector(game.progress.getSummary(), game.levelIndex);
     overlay.classList.add('visible');
   }
 });
 
 btnPause.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
+  instructionsModal.classList.remove('visible');
   if (game.mode === 'title' || game.mode === 'gameover' || game.mode === 'victory') {
     game.startNewRun();
   } else {
@@ -290,10 +299,13 @@ btnPause.addEventListener('click', () => {
 });
 
 btnRestart.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
+  instructionsModal.classList.remove('visible');
   game.restartCurrentLevel();
 });
 
 btnSettings.addEventListener('click', () => {
+  instructionsModal.classList.remove('visible');
   if (game.mode === 'playing') {
     game.togglePause();
   }
@@ -304,8 +316,12 @@ btnCloseSettings.addEventListener('click', () => {
   settingsModal.classList.remove('visible');
 });
 
-optAudio.addEventListener('change', () => {
-  game.sfx.setMuted(!optAudio.checked);
+optMusic.addEventListener('change', () => {
+  game.sfx.setMusicMuted(!optMusic.checked);
+});
+
+optSfx.addEventListener('change', () => {
+  game.sfx.setSfxMuted(!optSfx.checked);
 });
 
 optShake.addEventListener('change', () => {
