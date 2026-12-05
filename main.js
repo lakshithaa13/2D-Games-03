@@ -68,12 +68,27 @@ const logicalSize = {
 function resizeCanvas() {
   const rect = stage.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  const availW = Math.max(1, Math.floor(rect.width * dpr));
+  const availH = Math.max(1, Math.floor(rect.height * dpr));
 
-  const scaleX = canvas.width / logicalSize.width;
-  const scaleY = canvas.height / logicalSize.height;
-  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+  const targetAspect = logicalSize.width / logicalSize.height;
+  const stageAspect = availW / availH;
+
+  let drawW = availW;
+  let drawH = availH;
+  if (stageAspect > targetAspect) {
+    drawW = Math.floor(availH * targetAspect);
+  } else {
+    drawH = Math.floor(availW / targetAspect);
+  }
+
+  canvas.width = drawW;
+  canvas.height = drawH;
+  canvas.style.width = `${Math.floor(drawW / dpr)}px`;
+  canvas.style.height = `${Math.floor(drawH / dpr)}px`;
+
+  const scale = drawW / logicalSize.width;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
 }
 
 function updateOverlay(mode, summary = {}) {
