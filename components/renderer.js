@@ -21,12 +21,18 @@ export class GameRenderer {
     const height = CONFIG.LOGICAL_HEIGHT;
 
     ctx.save();
+    if (state.shakeTimer > 0) {
+      const mag = 6 * (state.shakeTimer / 0.25);
+      ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+    }
+
     state.environment.renderBackground(ctx, state.elapsed);
     state.environment.renderMidground(ctx, state.elapsed);
     state.waterCurrents.renderWaterAndParticles(ctx, state.elapsed);
     state.chuteSystem.render(ctx);
     state.chainSystem.render(ctx, state.elapsed);
     state.bargeSystem.render(ctx);
+    state.hazardSystem.render(ctx);
     this._drawPulses(ctx, state.pulses);
     this._drawShards(ctx, state.shards);
     this._drawParticles(ctx, state.particles);
@@ -34,6 +40,13 @@ export class GameRenderer {
     state.environment.renderForeground(ctx, state.elapsed);
     state.waterCurrents.renderIndicator(ctx, width);
     this._drawFacetSelector(ctx, state.player, width, height);
+
+    if (state.damageFlashTimer > 0) {
+      const alpha = (state.damageFlashTimer / 0.35) * 0.32;
+      ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+
     ctx.restore();
   }
 

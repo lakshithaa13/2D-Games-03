@@ -5,6 +5,7 @@ import { ChainSystem } from './chains.js';
 import { BargeSystem } from './barges.js';
 import { WaterCurrentSystem } from './currents.js';
 import { ChuteSystem } from './chutes.js';
+import { HazardSystem } from './hazards.js';
 import { SoundEffects } from './audio.js';
 
 /**
@@ -31,7 +32,10 @@ export class GeodeShiftGame {
     this.bargeSystem = new BargeSystem();
     this.waterCurrents = new WaterCurrentSystem();
     this.chuteSystem = new ChuteSystem();
+    this.hazardSystem = new HazardSystem();
     this.sfx = new SoundEffects();
+    this.shakeTimer = 0;
+    this.damageFlashTimer = 0;
   }
 
   startNewRun() {
@@ -40,6 +44,8 @@ export class GeodeShiftGame {
     this.score = 0;
     this.depth = 1;
     this.spawnTimer = 0.5;
+    this.shakeTimer = 0;
+    this.damageFlashTimer = 0;
     this.player.reset();
     this.shards = [];
     this.particles = [];
@@ -48,6 +54,7 @@ export class GeodeShiftGame {
     this.bargeSystem.reset();
     this.waterCurrents.reset();
     this.chuteSystem.reset();
+    this.hazardSystem.reset();
     this._emitHud();
     this.callbacks.onStateChange?.(this.mode);
   }
@@ -112,6 +119,13 @@ export class GeodeShiftGame {
     this.environment.update(dt);
     this.waterCurrents.update(dt, this.elapsed);
 
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    }
+    if (this.damageFlashTimer > 0) {
+      this.damageFlashTimer = Math.max(0, this.damageFlashTimer - dt);
+    }
+
     if (this.mode !== 'playing') {
       return;
     }
@@ -171,6 +185,12 @@ export class GeodeShiftGame {
       }
     );
     this.chuteSystem.update(dt);
+    this.hazardSystem.update(dt, this.depth);
+    const hazardHit = this.hazardSystem.checkPlayerCollision(this.player);
+    if (hazardHit) {
+      this._handlePlayerDamage(hazardHit.x, hazardHit.y);
+      if (this.mode === 'gameover') return;
+    }
     this._updateSpawning(dt);
     this._updateShards(dt);
     this._updatePulses(dt);
@@ -240,15 +260,9 @@ export class GeodeShiftGame {
           this.sfx.playCrystalChime(shard.facetIndex);
           this._addScore(10);
         } else {
-          this._spawnBurst(shard.x, shard.y, '#ef4444');
-          const shattered = this.player.takeDamage();
-          if (shattered) {
+          this._handlePlayerDamage(shard.x, shard.y);
+          if (this.mode === 'gameover') {
             this.shards.splice(i, 1);
-            this.mode = 'gameover';
-            this.callbacks.onStateChange?.(this.mode, {
-              score: this.score,
-              depthLabel: this._getDepthLabel(),
-            });
             return;
           }
         }
@@ -265,6 +279,24 @@ export class GeodeShiftGame {
       ) {
         this.shards.splice(i, 1);
       }
+    }
+  }
+
+  _handlePlayerDamage(sourceX, sourceY) {
+    if (this.player.isInvulnerable()) return;
+
+    const shattered = this.player.takeDamage(sourceX);
+    this._spawnBurst(sourceX, sourceY, '#ef4444');
+    this.sfx.playDamage();
+    this.shakeTimer = 0.25;
+    this.damageFlashTimer = 0.35;
+
+    if (shattered) {
+      this.mode = 'gameover';
+      this.callbacks.onStateChange?.(this.mode, {
+        score: this.score,
+        depthLabel: this._getDepthLabel(),
+      });
     }
   }
 

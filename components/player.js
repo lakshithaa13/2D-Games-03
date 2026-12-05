@@ -43,6 +43,7 @@ export class Player {
     this.integrity = CONFIG.PLAYER.MAX_INTEGRITY;
     this.pulseCooldown = 0;
     this.hurtTimer = 0;
+    this.invulnerableTimer = 0;
     this.shiftFlashTimer = 0;
 
     // Animation & feedback state variables
@@ -79,11 +80,23 @@ export class Player {
     }
   }
 
-  takeDamage() {
+  isInvulnerable() {
+    return this.invulnerableTimer > 0;
+  }
+
+  takeDamage(sourceX = this.x) {
+    if (this.invulnerableTimer > 0) return false;
     this.integrity = Math.max(0, this.integrity - 1);
     this.hurtTimer = 0.35;
+    this.invulnerableTimer = 1.6;
     this.squashX = 1.24;
     this.squashY = 0.78;
+
+    const pushDir = this.x >= sourceX ? 1 : -1;
+    this.vx = pushDir * 240;
+    this.vy = -260;
+    this.onGround = false;
+
     return this.integrity <= 0;
   }
 
@@ -103,6 +116,9 @@ export class Player {
     }
     if (this.hurtTimer > 0) {
       this.hurtTimer = Math.max(0, this.hurtTimer - dt);
+    }
+    if (this.invulnerableTimer > 0) {
+      this.invulnerableTimer = Math.max(0, this.invulnerableTimer - dt);
     }
     if (this.shiftFlashTimer > 0) {
       this.shiftFlashTimer = Math.max(0, this.shiftFlashTimer - dt);
@@ -285,8 +301,8 @@ export class Player {
     // Flip horizontally & apply squash-and-stretch anchored at feet
     ctx.scale(this.facing * this.squashX, this.squashY);
 
-    if (this.hurtTimer > 0 && Math.floor(this.hurtTimer * 24) % 2 === 0) {
-      ctx.globalAlpha = 0.55;
+    if (this.invulnerableTimer > 0 && Math.floor(this.invulnerableTimer * 18) % 2 === 0) {
+      ctx.globalAlpha = 0.42;
     }
 
     ctx.drawImage(
@@ -302,6 +318,19 @@ export class Player {
     );
 
     ctx.restore();
+
+    // Shimmering invulnerability shield ring
+    if (this.invulnerableTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.45 + 0.25 * Math.sin(this.invulnerableTimer * 16);
+      ctx.strokeStyle = '#fca5a5';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Render subtle collision contact flash when hitting walls, ceiling, ground, or platforms
     if (this.collisionFeedback) {
