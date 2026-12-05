@@ -26,7 +26,7 @@ export class GameRenderer {
     this._drawPulses(ctx, state.pulses);
     this._drawShards(ctx, state.shards);
     this._drawParticles(ctx, state.particles);
-    this._drawPlayerCore(ctx, state.player, state.elapsed);
+    state.player.render(ctx);
     state.environment.renderForeground(ctx, state.elapsed);
     this._drawFacetSelector(ctx, state.player, width, height);
     ctx.restore();
@@ -85,58 +85,6 @@ export class GameRenderer {
       ctx.fill();
       ctx.restore();
     }
-  }
-
-  _drawPlayerCore(ctx, player, elapsed) {
-    const facet = CONFIG.FACETS[player.facetIndex];
-
-    ctx.save();
-    ctx.translate(player.x, player.y);
-
-    // Outer resonance aura
-    const auraGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, player.radius * 2.1);
-    auraGrad.addColorStop(0, facet.glow);
-    auraGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = auraGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, player.radius * 2.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Geode hexagonal body
-    ctx.rotate(elapsed * 0.75);
-    ctx.shadowColor = facet.primary;
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = '#181126';
-    ctx.strokeStyle = facet.primary;
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      const px = Math.cos(a) * player.radius;
-      const py = Math.sin(a) * player.radius;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Inner glowing crystal core
-    ctx.rotate(-elapsed * 1.4);
-    ctx.fillStyle = facet.core;
-    ctx.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2;
-      const px = Math.cos(a) * (player.radius * 0.45);
-      const py = Math.sin(a) * (player.radius * 0.45);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
   }
 
   _drawFacetSelector(ctx, player, width, height) {

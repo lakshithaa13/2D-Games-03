@@ -1,5 +1,6 @@
 import { CONFIG, DEPTH_NUMERALS } from './config.js';
 import { GeodeEnvironment } from './environment.js';
+import { Player } from './player.js';
 
 /**
  * Core game state and simulation for GEODE SHIFT.
@@ -16,22 +17,11 @@ export class GeodeShiftGame {
     this.depth = 1;
     this.spawnTimer = 0;
 
-    this.player = this._createInitialPlayer();
+    this.player = new Player();
     this.shards = [];
     this.particles = [];
     this.pulses = [];
     this.environment = new GeodeEnvironment();
-  }
-
-  _createInitialPlayer() {
-    return {
-      x: CONFIG.LOGICAL_WIDTH / 2,
-      y: CONFIG.LOGICAL_HEIGHT / 2,
-      radius: CONFIG.PLAYER.RADIUS,
-      facetIndex: 0,
-      integrity: CONFIG.PLAYER.MAX_INTEGRITY,
-      pulseCooldown: 0,
-    };
   }
 
   startNewRun() {
@@ -39,7 +29,7 @@ export class GeodeShiftGame {
     this.score = 0;
     this.depth = 1;
     this.spawnTimer = 0.5;
-    this.player = this._createInitialPlayer();
+    this.player.reset();
     this.shards = [];
     this.particles = [];
     this.pulses = [];
@@ -59,12 +49,7 @@ export class GeodeShiftGame {
 
   shiftFacet(indexOrDelta, absolute = false) {
     if (this.mode !== 'playing') return;
-    const count = CONFIG.FACETS.length;
-    if (absolute) {
-      this.player.facetIndex = ((indexOrDelta % count) + count) % count;
-    } else {
-      this.player.facetIndex = (this.player.facetIndex + indexOrDelta + count) % count;
-    }
+    this.player.shiftFacet(indexOrDelta, absolute);
   }
 
   triggerPulse() {
@@ -99,37 +84,11 @@ export class GeodeShiftGame {
       return;
     }
 
-    this._updatePlayer(dt, input);
+    this.player.update(dt, input, this.environment.platforms);
     this._updateSpawning(dt);
     this._updateShards(dt);
     this._updatePulses(dt);
     this._updateParticles(dt);
-  }
-
-  _updatePlayer(dt, input) {
-    if (this.player.pulseCooldown > 0) {
-      this.player.pulseCooldown = Math.max(0, this.player.pulseCooldown - dt);
-    }
-
-    const move = input.getMoveVector();
-    if (move.x !== 0 || move.y !== 0) {
-      this.player.x += move.x * CONFIG.PLAYER.SPEED * dt;
-      this.player.y += move.y * CONFIG.PLAYER.SPEED * dt;
-    } else if (input.pointer.active) {
-      const dx = input.pointer.x - this.player.x;
-      const dy = input.pointer.y - this.player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 4) {
-        const step = Math.min(dist, CONFIG.PLAYER.SPEED * dt);
-        this.player.x += (dx / dist) * step;
-        this.player.y += (dy / dist) * step;
-      }
-    }
-
-    const bounds = CONFIG.CAVERN_BOUNDS;
-    const r = this.player.radius;
-    this.player.x = Math.max(bounds.LEFT + r, Math.min(bounds.RIGHT - r, this.player.x));
-    this.player.y = Math.max(bounds.TOP + r, Math.min(bounds.BOTTOM - r, this.player.y));
   }
 
   _updateSpawning(dt) {
@@ -195,8 +154,8 @@ export class GeodeShiftGame {
           this._addScore(10);
         } else {
           this._spawnBurst(shard.x, shard.y, '#ef4444');
-          this.player.integrity -= 1;
-          if (this.player.integrity <= 0) {
+          const shattered = this.player.takeDamage();
+          if (shattered) {
             this.shards.splice(i, 1);
             this.mode = 'gameover';
             this.callbacks.onStateChange?.(this.mode, {

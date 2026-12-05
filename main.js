@@ -75,6 +75,8 @@ const game = new GeodeShiftGame({
 
 input.setActionHandlers({
   onShiftFacet: (indexOrDelta, absolute) => game.shiftFacet(indexOrDelta, absolute),
+  onJump: () => game.player.queueJump(),
+  onJumpRelease: () => game.player.releaseJump(),
   onPulse: () => game.triggerPulse(),
   onPause: () => game.togglePause(),
 });

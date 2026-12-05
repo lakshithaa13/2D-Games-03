@@ -94,13 +94,13 @@ export class GeodeEnvironment {
 
   _createGroundPlatforms() {
     return [
-      // Main cavern floor
+      // Main cavern floor (solid)
       {
         x: 70,
         y: 638,
         w: 1140,
         h: 82,
-        topBevel: 10,
+        solid: true,
         veinColor: 'rgba(168, 85, 247, 0.32)',
         points: [
           [70, 646],
@@ -114,12 +114,13 @@ export class GeodeEnvironment {
           [70, 720],
         ],
       },
-      // Left elevated stone ledge
+      // Left elevated stone ledge (one-way)
       {
         x: 135,
         y: 486,
         w: 220,
         h: 34,
+        solid: false,
         veinColor: 'rgba(168, 85, 247, 0.48)',
         points: [
           [135, 492],
@@ -131,12 +132,13 @@ export class GeodeEnvironment {
           [150, 516],
         ],
       },
-      // Right elevated stone ledge
+      // Right elevated stone ledge (one-way)
       {
         x: 925,
         y: 472,
         w: 225,
         h: 34,
+        solid: false,
         veinColor: 'rgba(245, 158, 11, 0.45)',
         points: [
           [925, 478],
@@ -148,12 +150,13 @@ export class GeodeEnvironment {
           [945, 503],
         ],
       },
-      // Center-low altar platform
+      // Center-low altar platform (one-way)
       {
         x: 495,
         y: 554,
         w: 290,
         h: 32,
+        solid: false,
         veinColor: 'rgba(56, 189, 248, 0.42)',
         points: [
           [495, 560],

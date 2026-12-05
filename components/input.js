@@ -42,6 +42,7 @@ export class InputController {
         if (code === 'Digit3') this._handlers.onShiftFacet?.(2, true);
         if (code === 'KeyQ') this._handlers.onShiftFacet?.(-1, false);
         if (code === 'KeyE') this._handlers.onShiftFacet?.(1, false);
+        if (code === 'KeyW' || code === 'ArrowUp') this._handlers.onJump?.();
         if (code === 'Space') this._handlers.onPulse?.();
         if (code === 'KeyP' || code === 'Escape') this._handlers.onPause?.();
       }
@@ -54,6 +55,9 @@ export class InputController {
 
     this._onKeyUp = (event) => {
       this.keys.delete(event.code);
+      if (event.code === 'KeyW' || event.code === 'ArrowUp') {
+        this._handlers.onJumpRelease?.();
+      }
     };
 
     this._onPointerMove = (event) => {
@@ -108,23 +112,14 @@ export class InputController {
   }
 
   /**
-   * Returns normalized movement vector from keyboard input.
-   * @returns {{ x: number, y: number }}
+   * Returns horizontal movement axis (-1, 0, or 1).
+   * @returns {number}
    */
-  getMoveVector() {
+  getHorizontalAxis() {
     let x = 0;
-    let y = 0;
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) x -= 1;
     if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) x += 1;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) y -= 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) y += 1;
-
-    const len = Math.hypot(x, y);
-    if (len > 1) {
-      x /= len;
-      y /= len;
-    }
-    return { x, y };
+    return x;
   }
 
   destroy() {
