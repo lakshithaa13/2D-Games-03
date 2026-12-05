@@ -144,6 +144,8 @@ export class GeodeShiftGame {
   triggerPulse() {
     if (this.mode !== 'playing' || this.player.pulseCooldown > 0) return;
 
+    this.sfx.unlock();
+    this.sfx.playPulse();
     this.player.pulseCooldown = CONFIG.PLAYER.PULSE_COOLDOWN;
     this.pulses.push({
       x: this.player.x,
@@ -436,6 +438,7 @@ export class GeodeShiftGame {
   }
 
   _spawnCollisionDust(x, y, side) {
+    if (this.particles.length >= 90) return;
     const color = CONFIG.FACETS[this.player.facetIndex].core;
     const count = 6;
     for (let i = 0; i < count; i++) {
@@ -462,6 +465,7 @@ export class GeodeShiftGame {
 
   _spawnBurst(x, y, color) {
     for (let i = 0; i < CONFIG.AMBIENT.BURST_PARTICLES; i++) {
+      if (this.particles.length >= 90) break;
       const angle = Math.random() * Math.PI * 2;
       const speed = 50 + Math.random() * 140;
       const maxLife = 0.35 + Math.random() * 0.35;

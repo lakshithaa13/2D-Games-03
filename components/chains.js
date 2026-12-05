@@ -303,10 +303,11 @@ export class ChainSystem {
     }
     ctx.stroke();
 
-    // Alternating glowing link highlights
+    // Alternating glowing link highlights (animated dash offset on rotation/release)
     ctx.strokeStyle = chain.attached ? facet.core : '#9b8d7a';
     ctx.lineWidth = 2;
     ctx.setLineDash([7, 7]);
+    ctx.lineDashOffset = -chain.capstan.gearAngle * 8;
     ctx.beginPath();
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;

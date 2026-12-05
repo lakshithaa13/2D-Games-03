@@ -159,7 +159,13 @@ game._emitHud();
 
 input.setActionHandlers({
   onShiftFacet: (indexOrDelta, absolute) => game.shiftFacet(indexOrDelta, absolute),
-  onJump: () => game.player.queueJump(),
+  onJump: () => {
+    game.sfx.unlock();
+    if (game.player.onGround || game.player.coyoteTimer > 0) {
+      game.sfx.playJump();
+    }
+    game.player.queueJump();
+  },
   onJumpRelease: () => game.player.releaseJump(),
   onInteract: () => game.interactChain(),
   onPulse: () => game.triggerPulse(),
@@ -207,7 +213,7 @@ btnCloseSettings.addEventListener('click', () => {
 });
 
 optAudio.addEventListener('change', () => {
-  game.sfx.muted = !optAudio.checked;
+  game.sfx.setMuted(!optAudio.checked);
 });
 
 optShake.addEventListener('change', () => {

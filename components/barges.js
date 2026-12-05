@@ -333,6 +333,14 @@ export class BargeSystem {
     ctx.fillStyle = barge.moving ? '#f3d28f' : facet.primary;
     ctx.fillRect(-barW / 2, 0, barW * barge.strain, barH);
 
+    // Subtle rail-glow trail while hauling
+    if (barge.moving) {
+      ctx.fillStyle = facet.glow;
+      ctx.beginPath();
+      ctx.ellipse(-Math.sign(barge.vx) * (halfW + 6), -halfH - 6, 12, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 }

@@ -17,6 +17,10 @@ export class GeodeEnvironment {
     this.crystalFormations = this._createCrystalFormations();
     this.decorations = this._createCrystalDecorations();
     this.particles = this._createAtmosphericParticles();
+    this._staticLayer = document.createElement('canvas');
+    this._staticLayer.width = this.width;
+    this._staticLayer.height = this.height;
+    this._rebuildStaticLayer();
   }
 
   _createLightShafts() {
@@ -228,6 +232,61 @@ export class GeodeEnvironment {
       this.crystalFormations[3].x = ledges[2].x + ledges[2].w - 52;
       this.crystalFormations[3].y = ledges[2].y + 3;
     }
+    this._rebuildStaticLayer();
+  }
+
+  _rebuildStaticLayer() {
+    const sctx = this._staticLayer.getContext('2d');
+    const cx = this.width / 2;
+    const cy = this.height * 0.46;
+
+    // Deep subterranean gradient
+    const bgGrad = sctx.createRadialGradient(cx, cy, 40, cx, cy, this.width * 0.72);
+    bgGrad.addColorStop(0, '#1e1435');
+    bgGrad.addColorStop(0.5, '#100b1e');
+    bgGrad.addColorStop(1, '#050409');
+    sctx.fillStyle = bgGrad;
+    sctx.fillRect(0, 0, this.width, this.height);
+
+    // Subtle ambient crystal floor glow
+    const floorGlow = sctx.createLinearGradient(0, 440, 0, this.height);
+    floorGlow.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    floorGlow.addColorStop(0.65, 'rgba(88, 28, 135, 0.12)');
+    floorGlow.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
+    sctx.fillStyle = floorGlow;
+    sctx.fillRect(0, 440, this.width, this.height - 440);
+
+    // Distant jagged spires
+    for (const spire of this.farSpires) {
+      sctx.save();
+      sctx.translate(spire.x, spire.baseY);
+      sctx.rotate(spire.tilt);
+      const dir = spire.inverted ? 1 : -1;
+
+      sctx.fillStyle = spire.color;
+      sctx.beginPath();
+      sctx.moveTo(-spire.w / 2, 0);
+      sctx.lineTo(-spire.w * 0.18, dir * spire.h * 0.72);
+      sctx.lineTo(0, dir * spire.h);
+      sctx.lineTo(spire.w * 0.26, dir * spire.h * 0.65);
+      sctx.lineTo(spire.w / 2, 0);
+      sctx.closePath();
+      sctx.fill();
+
+      sctx.strokeStyle = spire.glow;
+      sctx.lineWidth = 1.5;
+      sctx.stroke();
+      sctx.restore();
+    }
+
+    // Rocky cavern walls, ceiling, and ground platforms
+    this._drawRockPolygon(sctx, this.cavernWalls.leftWall, '#141020', '#2a2040');
+    this._drawRockPolygon(sctx, this.cavernWalls.rightWall, '#141020', '#2a2040');
+    this._drawRockPolygon(sctx, this.cavernWalls.ceiling, '#110d1b', '#261d3a');
+
+    for (const plat of this.platforms) {
+      this._drawPlatform(sctx, plat);
+    }
   }
 
   _createCrystalFormations() {
@@ -406,23 +465,9 @@ export class GeodeEnvironment {
    */
   renderBackground(ctx, elapsed) {
     const cx = this.width / 2;
-    const cy = this.height * 0.46;
 
-    // Deep subterranean gradient
-    const bgGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, this.width * 0.72);
-    bgGrad.addColorStop(0, '#1e1435');
-    bgGrad.addColorStop(0.5, '#100b1e');
-    bgGrad.addColorStop(1, '#050409');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, this.width, this.height);
-
-    // Subtle ambient crystal floor glow
-    const floorGlow = ctx.createLinearGradient(0, 440, 0, this.height);
-    floorGlow.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    floorGlow.addColorStop(0.65, 'rgba(88, 28, 135, 0.12)');
-    floorGlow.addColorStop(1, 'rgba(56, 189, 248, 0.08)');
-    ctx.fillStyle = floorGlow;
-    ctx.fillRect(0, 440, this.width, this.height - 440);
+    // Blit pre-rendered static cavern, spires, walls, and platforms in one drawImage
+    ctx.drawImage(this._staticLayer, 0, 0);
 
     // Volumetric light shafts
     for (const shaft of this.lightShafts) {
@@ -443,30 +488,6 @@ export class GeodeEnvironment {
 
     // Far-layer atmospheric dust
     this._drawParticleLayer(ctx, 0, elapsed);
-
-    // Distant jagged spires
-    for (const spire of this.farSpires) {
-      ctx.save();
-      ctx.translate(spire.x, spire.baseY);
-      ctx.rotate(spire.tilt);
-      const dir = spire.inverted ? 1 : -1;
-
-      ctx.fillStyle = spire.color;
-      ctx.beginPath();
-      ctx.moveTo(-spire.w / 2, 0);
-      ctx.lineTo(-spire.w * 0.18, dir * spire.h * 0.72);
-      ctx.lineTo(0, dir * spire.h);
-      ctx.lineTo(spire.w * 0.26, dir * spire.h * 0.65);
-      ctx.lineTo(spire.w / 2, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      // Faint rim glow on far spires
-      ctx.strokeStyle = spire.glow;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.restore();
-    }
 
     // Subtle arcane sanctum floor rings behind gameplay
     ctx.save();
@@ -494,7 +515,7 @@ export class GeodeEnvironment {
   }
 
   /**
-   * Layer 3 & 4: Rocky cavern walls, ground platforms, glowing quartz formations, and mid particles.
+   * Layer 3 & 4: Glowing quartz formations, tendrils, and mid particles.
    */
   renderMidground(ctx, elapsed) {
     // Hanging luminescent tendrils
@@ -510,22 +531,10 @@ export class GeodeEnvironment {
       ctx.stroke();
 
       ctx.fillStyle = facet.core;
-      ctx.shadowColor = facet.primary;
-      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(t.x + sway, t.y + t.len, 2.3, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-    }
-
-    // Rocky cavern walls & ceiling
-    this._drawRockPolygon(ctx, this.cavernWalls.leftWall, '#141020', '#2a2040');
-    this._drawRockPolygon(ctx, this.cavernWalls.rightWall, '#141020', '#2a2040');
-    this._drawRockPolygon(ctx, this.cavernWalls.ceiling, '#110d1b', '#261d3a');
-
-    // Ground platforms
-    for (const plat of this.platforms) {
-      this._drawPlatform(ctx, plat);
     }
 
     // Small crystal decorations on floor/platforms
@@ -633,10 +642,7 @@ export class GeodeEnvironment {
     const halfW = width / 2;
     const shoulderY = -len * 0.72;
 
-    ctx.shadowColor = facet.primary;
-    ctx.shadowBlur = 14 * intensity;
-
-    // Left lit facet
+    // Left lit facet (lightweight glow without expensive per-frame shadowBlur)
     ctx.fillStyle = facet.primary;
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -677,10 +683,6 @@ export class GeodeEnvironment {
       ctx.save();
       ctx.globalAlpha = p.alpha * flicker;
       ctx.fillStyle = layerIndex === 0 ? '#dcd0f5' : facet.core;
-      if (layerIndex >= 1) {
-        ctx.shadowColor = facet.primary;
-        ctx.shadowBlur = layerIndex === 2 ? 12 : 6;
-      }
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
       ctx.fill();
