@@ -30,6 +30,7 @@ export class GameRenderer {
     state.environment.renderMidground(ctx, state.elapsed);
     state.waterCurrents.renderWaterAndParticles(ctx, state.elapsed);
     state.chuteSystem.render(ctx);
+    state.mechanismSystem.render(ctx, state.elapsed, state.chainSystem.chains);
     state.chainSystem.render(ctx, state.elapsed);
     state.bargeSystem.render(ctx);
     state.hazardSystem.render(ctx);

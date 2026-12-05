@@ -6,6 +6,7 @@ import { BargeSystem } from './barges.js';
 import { WaterCurrentSystem } from './currents.js';
 import { ChuteSystem } from './chutes.js';
 import { HazardSystem } from './hazards.js';
+import { MechanismSystem } from './mechanisms.js';
 import { SoundEffects } from './audio.js';
 
 /**
@@ -33,6 +34,7 @@ export class GeodeShiftGame {
     this.waterCurrents = new WaterCurrentSystem();
     this.chuteSystem = new ChuteSystem();
     this.hazardSystem = new HazardSystem();
+    this.mechanismSystem = new MechanismSystem();
     this.sfx = new SoundEffects();
     this.shakeTimer = 0;
     this.damageFlashTimer = 0;
@@ -55,6 +57,7 @@ export class GeodeShiftGame {
     this.waterCurrents.reset();
     this.chuteSystem.reset();
     this.hazardSystem.reset();
+    this.mechanismSystem.reset();
     this._emitHud();
     this.callbacks.onStateChange?.(this.mode);
   }
@@ -79,6 +82,15 @@ export class GeodeShiftGame {
   interactChain() {
     if (this.mode !== 'playing') return;
     this.sfx.unlock();
+
+    const nearSwitch = this.mechanismSystem.getNearestInteractable(this.player);
+    if (nearSwitch) {
+      const sw = this.mechanismSystem.activateSwitch(nearSwitch.item);
+      this.sfx.playChainLatch(sw.active);
+      this._spawnBurst(sw.x, sw.y - 16, CONFIG.FACETS[sw.facetIndex].primary);
+      return;
+    }
+
     const result = this.chainSystem.activateNearest(this.player);
     if (!result) return;
 
@@ -132,18 +144,24 @@ export class GeodeShiftGame {
 
     const world = this.environment.getCollisionWorld();
     const collisionWorld = {
-      solids: world.solids,
-      platforms: [...world.platforms, ...this.bargeSystem.getPlatformColliders()],
+      solids: [...world.solids, ...this.mechanismSystem.getSolidColliders()],
+      platforms: [
+        ...world.platforms,
+        ...this.bargeSystem.getPlatformColliders(),
+        ...this.mechanismSystem.getPlatformColliders(),
+      ],
     };
     const collisions = this.player.update(dt, input, collisionWorld);
     for (const hit of collisions) {
       this._spawnCollisionDust(hit.x, hit.y, hit.side);
     }
+    this.mechanismSystem.update(dt, this.player);
     const rotateAxis = input.getCapstanRotateAxis();
     if (rotateAxis !== 0) {
       this.sfx.unlock();
     }
     this.chainSystem.update(dt, this.player, rotateAxis, {
+      eastOverdrive: this.mechanismSystem.isEastClutchActive(),
       onRatchet: (chain) => {
         this.sfx.playRatchetClick(chain.tension);
         this._spawnCollisionDust(chain.capstan.x, chain.capstan.y - 26, 'top');

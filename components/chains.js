@@ -88,7 +88,7 @@ export class ChainSystem {
    * @param {number} dt
    * @param {{ x: number, y: number }} player
    * @param {number} rotateAxis - -1 (slacken/CCW), 0, or +1 (tighten/CW)
-   * @param {{ onRatchet?: (chain: object) => void }} [hooks]
+   * @param {{ onRatchet?: (chain: object) => void, eastOverdrive?: boolean }} [hooks]
    */
   update(dt, player, rotateAxis = 0, hooks = {}) {
     let activeTarget = null;
@@ -141,7 +141,9 @@ export class ChainSystem {
   }
 
   _applyManualRotation(chain, dir, dt, hooks) {
-    const spinSpeed = 4.6 * dir;
+    const torqueMult =
+      chain.id === 'east-capstan' && hooks.eastOverdrive ? 1.65 : 1.0;
+    const spinSpeed = 4.6 * dir * torqueMult;
     this._advanceGear(chain, spinSpeed * dt, hooks);
 
     chain.capstan.rotationDir = dir;
@@ -153,9 +155,9 @@ export class ChainSystem {
       chain.attached = true;
       chain.length = Math.max(
         chain.minLength,
-        chain.length - CONFIG.CHAINS.REEL_SPEED * dt
+        chain.length - CONFIG.CHAINS.REEL_SPEED * torqueMult * dt
       );
-      chain.tension = Math.min(1.0, chain.tension + 0.95 * dt);
+      chain.tension = Math.min(1.0, chain.tension + 0.95 * torqueMult * dt);
     } else {
       // Counter-clockwise: unwind chain, lower tension, drop counterweight
       chain.length = Math.min(
