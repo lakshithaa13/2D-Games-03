@@ -1,6 +1,7 @@
 import { CONFIG, DEPTH_NUMERALS } from './config.js';
 import { GeodeEnvironment } from './environment.js';
 import { Player } from './player.js';
+import { ChainSystem } from './chains.js';
 
 /**
  * Core game state and simulation for GEODE SHIFT.
@@ -22,6 +23,7 @@ export class GeodeShiftGame {
     this.particles = [];
     this.pulses = [];
     this.environment = new GeodeEnvironment();
+    this.chainSystem = new ChainSystem();
   }
 
   startNewRun() {
@@ -33,6 +35,7 @@ export class GeodeShiftGame {
     this.shards = [];
     this.particles = [];
     this.pulses = [];
+    this.chainSystem.reset();
     this._emitHud();
     this.callbacks.onStateChange?.(this.mode);
   }
@@ -50,6 +53,18 @@ export class GeodeShiftGame {
   shiftFacet(indexOrDelta, absolute = false) {
     if (this.mode !== 'playing') return;
     this.player.shiftFacet(indexOrDelta, absolute);
+  }
+
+  interactChain() {
+    if (this.mode !== 'playing') return;
+    const result = this.chainSystem.activateNearest(this.player);
+    if (!result) return;
+
+    const color =
+      result.action === 'attached'
+        ? CONFIG.FACETS[result.chain.facetIndex].primary
+        : '#e8b966';
+    this._spawnBurst(result.chain.capstan.x, result.chain.capstan.y - 16, color);
   }
 
   triggerPulse() {
@@ -88,6 +103,7 @@ export class GeodeShiftGame {
     for (const hit of collisions) {
       this._spawnCollisionDust(hit.x, hit.y, hit.side);
     }
+    this.chainSystem.update(dt, this.player);
     this._updateSpawning(dt);
     this._updateShards(dt);
     this._updatePulses(dt);

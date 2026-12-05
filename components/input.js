@@ -43,6 +43,7 @@ export class InputController {
         if (code === 'KeyQ') this._handlers.onShiftFacet?.(-1, false);
         if (code === 'KeyE') this._handlers.onShiftFacet?.(1, false);
         if (code === 'KeyW' || code === 'ArrowUp') this._handlers.onJump?.();
+        if (code === 'KeyF') this._handlers.onInteract?.();
         if (code === 'Space') this._handlers.onPulse?.();
         if (code === 'KeyP' || code === 'Escape') this._handlers.onPause?.();
       }

@@ -47,6 +47,13 @@ export const CONFIG = {
     BURST_PARTICLES: 14,
   },
 
+  CHAINS: {
+    INTERACT_RADIUS: 88,
+    REEL_SPEED: 150,
+    RELEASE_SPEED: 200,
+    SEGMENTS: 18,
+  },
+
   FACETS: [
     {
       id: 'amethyst',
