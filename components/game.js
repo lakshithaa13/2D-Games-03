@@ -1,20 +1,24 @@
-import { CONFIG, DEPTH_NUMERALS } from './config.js';
-import { LEVELS } from './levels.js';
-import { ProgressTracker } from './progress.js';
-import { GeodeEnvironment } from './environment.js';
-import { Player } from './player.js';
-import { ChainSystem } from './chains.js';
-import { BargeSystem } from './barges.js';
-import { WaterCurrentSystem } from './currents.js';
-import { ChuteSystem } from './chutes.js';
-import { HazardSystem } from './hazards.js';
-import { MechanismSystem } from './mechanisms.js';
-import { SoundEffects } from './audio.js';
+(function (ns) {
+  const {
+    CONFIG,
+    DEPTH_NUMERALS,
+    LEVELS,
+    ProgressTracker,
+    GeodeEnvironment,
+    Player,
+    ChainSystem,
+    BargeSystem,
+    WaterCurrentSystem,
+    ChuteSystem,
+    HazardSystem,
+    MechanismSystem,
+    SoundEffects,
+  } = ns;
 
-/**
- * Core game state and simulation for GEODE SHIFT.
- */
-export class GeodeShiftGame {
+  /**
+   * Core game state and simulation for GEODE SHIFT.
+   */
+  class GeodeShiftGame {
   /**
    * @param {{ onHudUpdate?: (hud: { score: number, depthLabel: string }) => void, onStateChange?: (mode: string, summary?: object) => void }} callbacks
    */
@@ -545,3 +549,6 @@ export class GeodeShiftGame {
     });
   }
 }
+
+  ns.GeodeShiftGame = GeodeShiftGame;
+})((window.GeodeShift = window.GeodeShift || {}));

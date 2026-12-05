@@ -8,7 +8,8 @@
  * @param {{ x: number, y: number, width: number, height: number }} entity
  * @returns {{ x: number, y: number, w: number, h: number }}
  */
-export function getEntityAABB(entity) {
+(function (ns) {
+  function getEntityAABB(entity) {
   return {
     x: entity.x - entity.width / 2,
     y: entity.y - entity.height / 2,
@@ -23,7 +24,7 @@ export function getEntityAABB(entity) {
  * @param {{ x: number, y: number, w: number, h: number }} b
  * @returns {{ hit: boolean, overlapX: number, overlapY: number, normalX: number, normalY: number } | null}
  */
-export function aabbOverlap(a, b) {
+  function aabbOverlap(a, b) {
   const aCenterX = a.x + a.w / 2;
   const aCenterY = a.y + a.h / 2;
   const bCenterX = b.x + b.w / 2;
@@ -59,7 +60,7 @@ export function aabbOverlap(a, b) {
  * @param {'x' | 'y' | 'auto'} [axis='auto']
  * @returns {{ hit: boolean, side: 'left' | 'right' | 'top' | 'bottom' | null }}
  */
-export function resolveSolidAABB(entity, solid, axis = 'auto') {
+  function resolveSolidAABB(entity, solid, axis = 'auto') {
   const box = getEntityAABB(entity);
   const overlap = aabbOverlap(box, solid);
   if (!overlap) {
@@ -96,7 +97,7 @@ export function resolveSolidAABB(entity, solid, axis = 'auto') {
  * @param {{ x: number, y: number, w: number, h: number }} platform
  * @returns {{ hit: boolean, side: 'top' | null }}
  */
-export function resolveOneWayPlatform(entity, prevBottom, platform) {
+  function resolveOneWayPlatform(entity, prevBottom, platform) {
   if (entity.vy < 0) {
     return { hit: false, side: null };
   }
@@ -118,3 +119,9 @@ export function resolveOneWayPlatform(entity, prevBottom, platform) {
   entity.vy = 0;
   return { hit: true, side: 'top' };
 }
+
+  ns.getEntityAABB = getEntityAABB;
+  ns.aabbOverlap = aabbOverlap;
+  ns.resolveSolidAABB = resolveSolidAABB;
+  ns.resolveOneWayPlatform = resolveOneWayPlatform;
+})((window.GeodeShift = window.GeodeShift || {}));

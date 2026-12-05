@@ -1,10 +1,11 @@
-import { CONFIG } from './config.js';
+(function (ns) {
+  const { CONFIG } = ns;
 
-/**
- * Heavy subterranean supply barges with weight, resistance, friction,
- * and gradual movement driven by anchor chain tension.
- */
-export class BargeSystem {
+  /**
+   * Heavy subterranean supply barges with weight, resistance, friction,
+   * and gradual movement driven by anchor chain tension.
+   */
+  class BargeSystem {
   constructor() {
     this.barges = this._createInitialBarges();
   }
@@ -344,3 +345,6 @@ export class BargeSystem {
     ctx.restore();
   }
 }
+
+  ns.BargeSystem = BargeSystem;
+})((window.GeodeShift = window.GeodeShift || {}));

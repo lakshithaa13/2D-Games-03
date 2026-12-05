@@ -1,10 +1,11 @@
-import { CONFIG } from './config.js';
+(function (ns) {
+  const { CONFIG } = ns;
 
-/**
- * Generates and renders the layered underground crystalline geode environment
- * within the single-screen 1280x720 cavern.
- */
-export class GeodeEnvironment {
+  /**
+   * Generates and renders the layered underground crystalline geode environment
+   * within the single-screen 1280x720 cavern.
+   */
+  class GeodeEnvironment {
   constructor() {
     this.width = CONFIG.LOGICAL_WIDTH;
     this.height = CONFIG.LOGICAL_HEIGHT;
@@ -690,3 +691,6 @@ export class GeodeEnvironment {
     }
   }
 }
+
+  ns.GeodeEnvironment = GeodeEnvironment;
+})((window.GeodeShift = window.GeodeShift || {}));

@@ -1,7 +1,7 @@
-import { CONFIG } from './config.js';
-import { resolveSolidAABB, resolveOneWayPlatform } from './collision.js';
+(function (ns) {
+  const { CONFIG, resolveSolidAABB, resolveOneWayPlatform } = ns;
 
-const SPRITE_FRAME_SIZE = 64;
+  const SPRITE_FRAME_SIZE = 64;
 const ANIM_CONFIG = {
   idle: { startCol: 0, frames: 2, fps: 3.2 },
   run: { startCol: 2, frames: 4, fps: 10 },
@@ -13,7 +13,7 @@ const ANIM_CONFIG = {
  * Player character (Crystal Sentinel) with custom state variables,
  * platformer physics, ground/platform detection, and sprite-based rendering.
  */
-export class Player {
+class Player {
   constructor() {
     this.width = CONFIG.PLAYER.WIDTH;
     this.height = CONFIG.PLAYER.HEIGHT;
@@ -468,3 +468,6 @@ export class Player {
     ctx.restore();
   }
 }
+
+  ns.Player = Player;
+})((window.GeodeShift = window.GeodeShift || {}));

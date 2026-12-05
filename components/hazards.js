@@ -1,11 +1,11 @@
-import { CONFIG } from './config.js';
-import { aabbOverlap, getEntityAABB } from './collision.js';
+(function (ns) {
+  const { CONFIG, aabbOverlap, getEntityAABB } = ns;
 
-/**
- * Manages dangerous resonant crystal shard obstacles with clear
- * warning telegraphs, fair hitboxes, and readable danger visuals.
- */
-export class HazardSystem {
+  /**
+   * Manages dangerous resonant crystal shard obstacles with clear
+   * warning telegraphs, fair hitboxes, and readable danger visuals.
+   */
+  class HazardSystem {
   constructor() {
     this.reset();
   }
@@ -299,3 +299,6 @@ export class HazardSystem {
     ctx.restore();
   }
 }
+
+  ns.HazardSystem = HazardSystem;
+})((window.GeodeShift = window.GeodeShift || {}));

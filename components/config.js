@@ -3,7 +3,8 @@
  * Keeps visual palette, logical dimensions, and gameplay tuning in one place.
  */
 
-export const CONFIG = {
+(function (ns) {
+  const CONFIG = {
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   MAX_DELTA_SECONDS: 0.05,
@@ -88,4 +89,7 @@ export const CONFIG = {
   },
 };
 
-export const DEPTH_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const DEPTH_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  ns.CONFIG = CONFIG;
+  ns.DEPTH_NUMERALS = DEPTH_NUMERALS;
+})((window.GeodeShift = window.GeodeShift || {}));

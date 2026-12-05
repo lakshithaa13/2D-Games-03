@@ -1,13 +1,14 @@
-import { CONFIG } from './config.js';
+(function (ns) {
+  const { CONFIG } = ns;
 
-const TOOTH_STEP = Math.PI / 4;
+  const TOOTH_STEP = Math.PI / 4;
 
-/**
- * Interactive quartz-facet capstan machines and anchor chains.
- * Connects keyboard capstan rotation to chain length, tension,
- * counterweight movement, mechanical animations, and audio feedback.
- */
-export class ChainSystem {
+  /**
+   * Interactive quartz-facet capstan machines and anchor chains.
+   * Connects keyboard capstan rotation to chain length, tension,
+   * counterweight movement, mechanical animations, and audio feedback.
+   */
+  class ChainSystem {
   constructor() {
     this.chains = this._createInitialChains();
   }
@@ -503,3 +504,6 @@ export class ChainSystem {
     ctx.restore();
   }
 }
+
+  ns.ChainSystem = ChainSystem;
+})((window.GeodeShift = window.GeodeShift || {}));

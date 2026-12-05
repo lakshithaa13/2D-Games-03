@@ -1,6 +1,7 @@
-import { CONFIG } from './config.js';
+(function (ns) {
+  const { CONFIG } = ns;
 
-const OBJECTIVES = [
+  const OBJECTIVES = [
   {
     name: 'TWIN RESONANCE',
     westTarget: 3,
@@ -36,7 +37,7 @@ const OBJECTIVES = [
  * with asymmetric delivery requirements, supply distribution puzzle rules,
  * balance rewards, and real-time visual feedback.
  */
-export class ChuteSystem {
+class ChuteSystem {
   constructor() {
     this.reset();
   }
@@ -357,3 +358,6 @@ export class ChuteSystem {
     ctx.restore();
   }
 }
+
+  ns.ChuteSystem = ChuteSystem;
+})((window.GeodeShift = window.GeodeShift || {}));

@@ -1,12 +1,13 @@
-import { LEVELS } from './levels.js';
+(function (ns) {
+  const { LEVELS } = ns;
 
-const STORAGE_KEY = 'geode_shift_progress_v1';
+  const STORAGE_KEY = 'geode_shift_progress_v1';
 
-/**
- * Tracks unlocked levels, completed levels, and best scores,
- * persisting progress to localStorage with safe fallback.
- */
-export class ProgressTracker {
+  /**
+   * Tracks unlocked levels, completed levels, and best scores,
+   * persisting progress to localStorage with safe fallback.
+   */
+  class ProgressTracker {
   constructor() {
     this.unlockedLevel = 0;
     this.completedLevels = new Array(LEVELS.length).fill(false);
@@ -91,3 +92,6 @@ export class ProgressTracker {
     }));
   }
 }
+
+  ns.ProgressTracker = ProgressTracker;
+})((window.GeodeShift = window.GeodeShift || {}));

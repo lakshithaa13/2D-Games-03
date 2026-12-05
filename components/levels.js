@@ -2,7 +2,8 @@
  * Five progressively challenging single-screen level configurations
  * for GEODE SHIFT, introducing mechanics gradually.
  */
-export const LEVELS = [
+(function (ns) {
+  const LEVELS = [
   {
     number: 1,
     numeral: 'I',
@@ -371,3 +372,5 @@ export const LEVELS = [
     },
   },
 ];
+  ns.LEVELS = LEVELS;
+})((window.GeodeShift = window.GeodeShift || {}));

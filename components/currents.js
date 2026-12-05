@@ -1,6 +1,7 @@
-import { CONFIG } from './config.js';
+(function (ns) {
+  const { CONFIG } = ns;
 
-const CURRENT_PRESETS = [
+  const CURRENT_PRESETS = [
   { label: 'EASTWARD DRIFT', direction: 1, strength: 0.45, duration: 10 },
   { label: 'WESTWARD SURGE', direction: -1, strength: 0.85, duration: 11 },
   { label: 'SLACK TIDE', direction: 0, strength: 0.1, duration: 6 },
@@ -12,7 +13,7 @@ const CURRENT_PRESETS = [
  * Underground shifting water currents with changing directions/strengths,
  * floating objects, animated current particles, and clear player indicators.
  */
-export class WaterCurrentSystem {
+class WaterCurrentSystem {
   constructor() {
     this.waterY = 598;
     this.waterHeight = 44;
@@ -264,3 +265,6 @@ export class WaterCurrentSystem {
     ctx.restore();
   }
 }
+
+  ns.WaterCurrentSystem = WaterCurrentSystem;
+})((window.GeodeShift = window.GeodeShift || {}));

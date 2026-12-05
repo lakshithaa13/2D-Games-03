@@ -1,9 +1,10 @@
-import { CONFIG } from './config.js';
+(function (ns) {
+  const { CONFIG } = ns;
 
-/**
- * Dark fantasy 2D Canvas renderer for GEODE SHIFT.
- */
-export class GameRenderer {
+  /**
+   * Dark fantasy 2D Canvas renderer for GEODE SHIFT.
+   */
+  class GameRenderer {
   /**
    * @param {CanvasRenderingContext2D} ctx
    */
@@ -238,3 +239,6 @@ export class GameRenderer {
     ctx.closePath();
   }
 }
+
+  ns.GameRenderer = GameRenderer;
+})((window.GeodeShift = window.GeodeShift || {}));

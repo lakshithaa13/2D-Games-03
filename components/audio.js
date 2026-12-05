@@ -2,7 +2,8 @@
  * Procedural Web Audio synthesizer for GEODE SHIFT:
  * dark-fantasy ambient background music + mechanical & crystalline SFX.
  */
-export class SoundEffects {
+(function (ns) {
+  class SoundEffects {
   constructor() {
     this.ctx = null;
     this.musicMuted = false;
@@ -266,3 +267,6 @@ export class SoundEffects {
     osc.stop(now + 0.25);
   }
 }
+
+  ns.SoundEffects = SoundEffects;
+})((window.GeodeShift = window.GeodeShift || {}));

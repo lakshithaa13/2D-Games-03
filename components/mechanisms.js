@@ -1,12 +1,13 @@
-import { CONFIG } from './config.js';
+(function (ns) {
+  const { CONFIG } = ns;
 
-const INTERACT_RADIUS = 76;
+  const INTERACT_RADIUS = 76;
 
-/**
- * Interactive switches, levers, doors/barriers, and mechanical platforms
- * connected via visible arcane conduits to puzzle mechanisms & capstans.
- */
-export class MechanismSystem {
+  /**
+   * Interactive switches, levers, doors/barriers, and mechanical platforms
+   * connected via visible arcane conduits to puzzle mechanisms & capstans.
+   */
+  class MechanismSystem {
   constructor() {
     this.reset();
   }
@@ -414,3 +415,6 @@ export class MechanismSystem {
     ctx.restore();
   }
 }
+
+  ns.MechanismSystem = MechanismSystem;
+})((window.GeodeShift = window.GeodeShift || {}));

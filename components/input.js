@@ -2,7 +2,8 @@
  * Input controller for keyboard and pointer (mouse/touch) events.
  * Maps pointer coordinates into the logical canvas space.
  */
-export class InputController {
+(function (ns) {
+  class InputController {
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {{ width: number, height: number }} logicalSize
@@ -143,3 +144,6 @@ export class InputController {
     this.canvas.removeEventListener('contextmenu', this._onContextMenu);
   }
 }
+
+  ns.InputController = InputController;
+})((window.GeodeShift = window.GeodeShift || {}));
