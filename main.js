@@ -1,0 +1,114 @@
+import { CONFIG } from './components/config.js';
+import { GeodeShiftGame } from './components/game.js';
+import { InputController } from './components/input.js';
+import { GameRenderer } from './components/renderer.js';
+
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+const stage = document.getElementById('canvas-stage');
+
+const hudScore = document.getElementById('hud-score');
+const hudDepth = document.getElementById('hud-depth');
+const btnPause = document.getElementById('btn-pause');
+
+const overlay = document.getElementById('overlay-screen');
+const overlayHeading = document.getElementById('overlay-heading');
+const overlaySubtitle = document.getElementById('overlay-subtitle');
+const btnStart = document.getElementById('btn-start');
+
+const logicalSize = {
+  width: CONFIG.LOGICAL_WIDTH,
+  height: CONFIG.LOGICAL_HEIGHT,
+};
+
+function resizeCanvas() {
+  const rect = stage.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+  const scaleX = canvas.width / logicalSize.width;
+  const scaleY = canvas.height / logicalSize.height;
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+}
+
+function updateOverlay(mode, summary = {}) {
+  if (mode === 'playing') {
+    overlay.classList.remove('visible');
+    btnPause.textContent = 'PAUSE';
+    return;
+  }
+
+  overlay.classList.add('visible');
+
+  if (mode === 'paused') {
+    btnPause.textContent = 'RESUME';
+    overlayHeading.textContent = 'SANCTUM PAUSED';
+    overlaySubtitle.textContent =
+      'The cavern holds its breath. Resume when you are ready to channel again.';
+    btnStart.textContent = 'RESUME RUN';
+  } else if (mode === 'gameover') {
+    btnPause.textContent = 'PAUSE';
+    overlayHeading.textContent = 'CORE SHATTERED';
+    overlaySubtitle.innerHTML = `You reached <strong>Depth ${summary.depthLabel || 'I'}</strong> with <strong>${summary.score ?? 0}</strong> Resonance.`;
+    btnStart.textContent = 'REFORGE CORE';
+  } else {
+    btnPause.textContent = 'PAUSE';
+    overlayHeading.textContent = 'GEODE SHIFT';
+    overlaySubtitle.innerHTML =
+      'Channel the obsidian core. Shift between <strong>Amethyst</strong>, <strong>Ember</strong>, and <strong>Aether</strong> facets to attune incoming crystal shards.';
+    btnStart.textContent = 'ENTER THE SANCTUM';
+  }
+}
+
+const input = new InputController(canvas, logicalSize);
+const renderer = new GameRenderer(ctx);
+const game = new GeodeShiftGame({
+  onHudUpdate: ({ score, depthLabel }) => {
+    hudScore.textContent = String(score);
+    hudDepth.textContent = depthLabel;
+  },
+  onStateChange: (mode, summary) => {
+    updateOverlay(mode, summary);
+  },
+});
+
+input.setActionHandlers({
+  onShiftFacet: (indexOrDelta, absolute) => game.shiftFacet(indexOrDelta, absolute),
+  onPulse: () => game.triggerPulse(),
+  onPause: () => game.togglePause(),
+});
+
+btnStart.addEventListener('click', () => {
+  if (game.mode === 'paused') {
+    game.togglePause();
+  } else {
+    game.startNewRun();
+  }
+});
+
+btnPause.addEventListener('click', () => {
+  if (game.mode === 'title' || game.mode === 'gameover') {
+    game.startNewRun();
+  } else {
+    game.togglePause();
+  }
+});
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let lastTimestamp = performance.now();
+
+function gameLoop(timestamp) {
+  const rawDt = (timestamp - lastTimestamp) / 1000;
+  lastTimestamp = timestamp;
+  const dt = Math.min(rawDt, CONFIG.MAX_DELTA_SECONDS);
+
+  game.update(dt, input);
+  renderer.render(game);
+
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);

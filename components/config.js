@@ -1,0 +1,67 @@
+/**
+ * Central configuration for GEODE SHIFT.
+ * Keeps visual palette, logical dimensions, and gameplay tuning in one place.
+ */
+
+export const CONFIG = {
+  LOGICAL_WIDTH: 1280,
+  LOGICAL_HEIGHT: 720,
+  MAX_DELTA_SECONDS: 0.05,
+
+  PLAYER: {
+    RADIUS: 24,
+    SPEED: 360,
+    PULSE_COOLDOWN: 2.2,
+    PULSE_RADIUS: 190,
+    MAX_INTEGRITY: 3,
+  },
+
+  SHARDS: {
+    SPAWN_INTERVAL_START: 1.35,
+    SPAWN_INTERVAL_MIN: 0.48,
+    BASE_SPEED: 115,
+    SPEED_PER_DEPTH: 18,
+    RADIUS_MIN: 13,
+    RADIUS_MAX: 21,
+  },
+
+  AMBIENT: {
+    MOTE_COUNT: 48,
+    BURST_PARTICLES: 14,
+  },
+
+  FACETS: [
+    {
+      id: 'amethyst',
+      name: 'Amethyst',
+      primary: '#a855f7',
+      glow: 'rgba(168, 85, 247, 0.55)',
+      core: '#f3e8ff',
+    },
+    {
+      id: 'ember',
+      name: 'Ember',
+      primary: '#f59e0b',
+      glow: 'rgba(245, 158, 11, 0.55)',
+      core: '#fef3c7',
+    },
+    {
+      id: 'aether',
+      name: 'Aether',
+      primary: '#38bdf8',
+      glow: 'rgba(56, 189, 248, 0.55)',
+      core: '#e0f2fe',
+    },
+  ],
+
+  PALETTE: {
+    BG_INNER: '#171128',
+    BG_OUTER: '#06040a',
+    RUNE_LINE: 'rgba(212, 166, 90, 0.12)',
+    RUNE_RING: 'rgba(168, 85, 247, 0.16)',
+    INTEGRITY_FILL: '#e8b966',
+    INTEGRITY_EMPTY: 'rgba(255, 255, 255, 0.12)',
+  },
+};
+
+export const DEPTH_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];

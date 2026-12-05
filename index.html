@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GEODE SHIFT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="hud-bar" aria-label="Game status">
+      <div class="hud-brand">
+        <span class="hud-sigil" aria-hidden="true">◆</span>
+        <span class="hud-title">GEODE SHIFT</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">RESONANCE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">DEPTH</span>
+          <span id="hud-depth" class="stat-value">I</span>
+        </div>
+        <button id="btn-pause" class="hud-btn" type="button" title="Pause / Resume (P)">
+          PAUSE
+        </button>
+      </div>
+    </header>
+
+    <main id="canvas-stage">
+      <canvas id="game-canvas" aria-label="Geode Shift game canvas"></canvas>
+
+      <div id="overlay-screen" class="overlay visible" role="dialog" aria-modal="true">
+        <div class="overlay-card">
+          <p class="overlay-kicker">ARCANE CAVERN SANCTUM</p>
+          <h1 id="overlay-heading">GEODE SHIFT</h1>
+          <p id="overlay-subtitle" class="overlay-desc">
+            Channel the obsidian core. Shift between <strong>Amethyst</strong>,
+            <strong>Ember</strong>, and <strong>Aether</strong> facets to attune incoming crystal shards.
+          </p>
+          <div class="controls-hint">
+            <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>Q</kbd> <kbd>E</kbd> Shift Facet</span>
+            <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> or <kbd>Mouse</kbd> Move Core</span>
+            <span><kbd>Space</kbd> Pulse</span>
+          </div>
+          <button id="btn-start" class="primary-btn" type="button">ENTER THE SANCTUM</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
