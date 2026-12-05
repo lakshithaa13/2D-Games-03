@@ -1,6 +1,15 @@
 (function (ns) {
+  if (!ns) {
+    console.error("GEODE SHIFT: Game namespace not loaded.");
+    return;
+  }
+
   const { CONFIG, GeodeShiftGame, InputController, GameRenderer } = ns;
 
+  if (!CONFIG || !GeodeShiftGame || !InputController || !GameRenderer) {
+    console.error("GEODE SHIFT: Required game modules are missing.");
+    return;
+  }
   // Polyfill roundRect for older browsers / embedded webviews
   if (
     typeof CanvasRenderingContext2D !== 'undefined' &&
