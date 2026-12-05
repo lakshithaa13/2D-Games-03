@@ -49,6 +49,11 @@ function updateOverlay(mode, summary = {}) {
     overlaySubtitle.textContent =
       'The cavern holds its breath. Resume when you are ready to channel again.';
     btnStart.textContent = 'RESUME RUN';
+  } else if (mode === 'victory') {
+    btnPause.textContent = 'PAUSE';
+    overlayHeading.textContent = 'SANCTUM MASTERED';
+    overlaySubtitle.innerHTML = `All five cavern levels balanced! Final Resonance: <strong>${summary.score ?? 0}</strong>.`;
+    btnStart.textContent = 'PLAY AGAIN';
   } else if (mode === 'gameover') {
     btnPause.textContent = 'PAUSE';
     overlayHeading.textContent = 'CORE SHATTERED';
@@ -95,7 +100,7 @@ btnStart.addEventListener('click', () => {
 });
 
 btnPause.addEventListener('click', () => {
-  if (game.mode === 'title' || game.mode === 'gameover') {
+  if (game.mode === 'title' || game.mode === 'gameover' || game.mode === 'victory') {
     game.startNewRun();
   } else {
     game.togglePause();

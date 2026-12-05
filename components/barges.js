@@ -13,6 +13,24 @@ export class BargeSystem {
     this.barges = this._createInitialBarges();
   }
 
+  loadLevel(levelCfg) {
+    if (!levelCfg?.barges) {
+      this.reset();
+      return;
+    }
+    this.barges = levelCfg.barges.map((b) => ({
+      ...b,
+      vx: 0,
+      hasCargo: true,
+      reloadTimer: 0,
+      strain: 0,
+      moving: false,
+      rumbleY: 0,
+      feedbackAccum: 0,
+      soundCooldown: 0,
+    }));
+  }
+
   _createInitialBarges() {
     return [
       {

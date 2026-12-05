@@ -16,6 +16,31 @@ export class ChainSystem {
     this.chains = this._createInitialChains();
   }
 
+  loadLevel(levelCfg) {
+    this.reset();
+    if (!levelCfg?.platforms) return;
+    const [westPlat, centerPlat, eastPlat] = levelCfg.platforms;
+    const hasAltarBarge = levelCfg.barges?.some((b) => b.chainId === 'altar-capstan');
+
+    const west = this.chains.find((c) => c.id === 'west-capstan');
+    const altar = this.chains.find((c) => c.id === 'altar-capstan');
+    const east = this.chains.find((c) => c.id === 'east-capstan');
+
+    if (west && westPlat) {
+      west.capstan.x = westPlat.x + westPlat.w * 0.5;
+      west.capstan.y = westPlat.y;
+    }
+    if (altar && centerPlat) {
+      altar.capstan.x = centerPlat.x + centerPlat.w * 0.5;
+      altar.capstan.y = centerPlat.y;
+      altar.enabled = Boolean(hasAltarBarge);
+    }
+    if (east && eastPlat) {
+      east.capstan.x = eastPlat.x + eastPlat.w * 0.5;
+      east.capstan.y = eastPlat.y;
+    }
+  }
+
   _createInitialChains() {
     const definitions = [
       {
@@ -77,6 +102,7 @@ export class ChainSystem {
         attached: true,
         released: false,
         inRange: false,
+        enabled: true,
         swayPhase: idx * 1.4,
       };
     });
@@ -95,6 +121,10 @@ export class ChainSystem {
     let bestDist = Infinity;
 
     for (const chain of this.chains) {
+      if (!chain.enabled) {
+        chain.inRange = false;
+        continue;
+      }
       const dist = Math.hypot(
         player.x - chain.capstan.x,
         player.y - (chain.capstan.y - 16)
@@ -194,6 +224,10 @@ export class ChainSystem {
     let bestDist = Infinity;
 
     for (const chain of this.chains) {
+      if (!chain.enabled) {
+        chain.inRange = false;
+        continue;
+      }
       const dist = Math.hypot(
         player.x - chain.capstan.x,
         player.y - (chain.capstan.y - 16)
@@ -223,6 +257,7 @@ export class ChainSystem {
 
   render(ctx, elapsed) {
     for (const chain of this.chains) {
+      if (!chain.enabled) continue;
       this._drawChainLine(ctx, chain, elapsed);
       this._drawAnchorMount(ctx, chain);
       this._drawCapstanMachine(ctx, chain);

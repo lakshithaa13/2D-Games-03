@@ -1,4 +1,5 @@
 import { CONFIG, DEPTH_NUMERALS } from './config.js';
+import { LEVELS } from './levels.js';
 import { GeodeEnvironment } from './environment.js';
 import { Player } from './player.js';
 import { ChainSystem } from './chains.js';
@@ -21,8 +22,11 @@ export class GeodeShiftGame {
     this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'gameover'
     this.elapsed = 0;
     this.score = 0;
+    this.levelIndex = 0;
     this.depth = 1;
     this.spawnTimer = 0;
+    this.levelBannerTimer = 0;
+    this.levelBannerText = '';
 
     this.player = new Player();
     this.shards = [];
@@ -38,13 +42,32 @@ export class GeodeShiftGame {
     this.sfx = new SoundEffects();
     this.shakeTimer = 0;
     this.damageFlashTimer = 0;
+    this._applyLevel(0, false);
+  }
+
+  _applyLevel(index, showBanner = true) {
+    this.levelIndex = index;
+    const cfg = LEVELS[index];
+    this.depth = cfg.number;
+    this.environment.loadLevel(cfg);
+    this.chainSystem.loadLevel(cfg);
+    this.bargeSystem.loadLevel(cfg);
+    this.waterCurrents.loadLevel(cfg);
+    this.chuteSystem.loadLevel(cfg);
+    this.hazardSystem.loadLevel(cfg);
+    this.mechanismSystem.loadLevel(cfg);
+
+    if (showBanner) {
+      this.levelBannerText = `LEVEL ${cfg.numeral} · ${cfg.name}`;
+      this.levelBannerTimer = 2.8;
+    }
+    this._emitHud();
   }
 
   startNewRun() {
     this.sfx.unlock();
     this.mode = 'playing';
     this.score = 0;
-    this.depth = 1;
     this.spawnTimer = 0.5;
     this.shakeTimer = 0;
     this.damageFlashTimer = 0;
@@ -52,13 +75,7 @@ export class GeodeShiftGame {
     this.shards = [];
     this.particles = [];
     this.pulses = [];
-    this.chainSystem.reset();
-    this.bargeSystem.reset();
-    this.waterCurrents.reset();
-    this.chuteSystem.reset();
-    this.hazardSystem.reset();
-    this.mechanismSystem.reset();
-    this._emitHud();
+    this._applyLevel(0, true);
     this.callbacks.onStateChange?.(this.mode);
   }
 
@@ -137,6 +154,9 @@ export class GeodeShiftGame {
     if (this.damageFlashTimer > 0) {
       this.damageFlashTimer = Math.max(0, this.damageFlashTimer - dt);
     }
+    if (this.levelBannerTimer > 0) {
+      this.levelBannerTimer = Math.max(0, this.levelBannerTimer - dt);
+    }
 
     if (this.mode !== 'playing') {
       return;
@@ -196,6 +216,16 @@ export class GeodeShiftGame {
             );
             this._spawnBurst(this.player.x, this.player.y, '#34d399');
             this._addScore(25 + outcome.bonusScore);
+
+            if (this.levelIndex + 1 < LEVELS.length) {
+              this._applyLevel(this.levelIndex + 1, true);
+            } else {
+              this.mode = 'victory';
+              this.callbacks.onStateChange?.(this.mode, {
+                score: this.score,
+                depthLabel: this._getDepthLabel(),
+              });
+            }
           } else {
             this._addScore(25);
           }
@@ -386,12 +416,11 @@ export class GeodeShiftGame {
 
   _addScore(points) {
     this.score += points;
-    this.depth = Math.min(DEPTH_NUMERALS.length, 1 + Math.floor(this.score / 100));
     this._emitHud();
   }
 
   _getDepthLabel() {
-    return DEPTH_NUMERALS[Math.min(this.depth - 1, DEPTH_NUMERALS.length - 1)];
+    return LEVELS[this.levelIndex]?.numeral || DEPTH_NUMERALS[0];
   }
 
   _emitHud() {

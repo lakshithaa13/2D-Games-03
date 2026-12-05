@@ -193,6 +193,43 @@ export class GeodeEnvironment {
     };
   }
 
+  /**
+   * Reconfigure elevated stone ledges and platform quartz clusters for a level.
+   * @param {object} levelCfg
+   */
+  loadLevel(levelCfg) {
+    if (!levelCfg?.platforms) return;
+    const floor = this.platforms[0];
+    const ledges = levelCfg.platforms.map((p) => ({
+      x: p.x,
+      y: p.y,
+      w: p.w,
+      h: 34,
+      solid: false,
+      veinColor: p.veinColor,
+      points: [
+        [p.x, p.y + 6],
+        [p.x + p.w * 0.3, p.y],
+        [p.x + p.w * 0.75, p.y + 2],
+        [p.x + p.w, p.y + 8],
+        [p.x + p.w - 20, p.y + 32],
+        [p.x + p.w * 0.45, p.y + 36],
+        [p.x + 16, p.y + 30],
+      ],
+    }));
+    this.platforms = [floor, ...ledges];
+
+    // Align platform-mounted quartz clusters with new ledge heights
+    if (this.crystalFormations[1] && ledges[0]) {
+      this.crystalFormations[1].x = ledges[0].x + 42;
+      this.crystalFormations[1].y = ledges[0].y + 2;
+    }
+    if (this.crystalFormations[3] && ledges[2]) {
+      this.crystalFormations[3].x = ledges[2].x + ledges[2].w - 52;
+      this.crystalFormations[3].y = ledges[2].y + 3;
+    }
+  }
+
   _createCrystalFormations() {
     // Clusters of glowing quartz crystals anchored to walls, ceiling, and platforms
     return [

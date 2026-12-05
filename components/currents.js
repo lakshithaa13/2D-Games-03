@@ -21,6 +21,8 @@ export class WaterCurrentSystem {
 
   reset() {
     this.presetIndex = 0;
+    this.strengthScale = 1.0;
+    this.speedScale = 1.0;
     const first = CURRENT_PRESETS[0];
     this.direction = first.direction;
     this.strength = first.strength;
@@ -33,6 +35,14 @@ export class WaterCurrentSystem {
 
     this.particles = this._createCurrentParticles();
     this.floaters = this._createFloatingObjects();
+  }
+
+  loadLevel(levelCfg) {
+    this.reset();
+    if (levelCfg?.currents) {
+      this.strengthScale = levelCfg.currents.strengthScale ?? 1.0;
+      this.speedScale = levelCfg.currents.speedScale ?? 1.0;
+    }
   }
 
   _createCurrentParticles() {
@@ -84,9 +94,9 @@ export class WaterCurrentSystem {
     }
 
     // Smoothly ramp direction & strength so changes feel physical and readable
-    const ramp = Math.min(1, dt * 1.4);
+    const ramp = Math.min(1, dt * 1.4 * this.speedScale);
     this.direction += (this.targetDirection - this.direction) * ramp;
-    this.strength += (this.targetStrength - this.strength) * ramp;
+    this.strength += (this.targetStrength * this.strengthScale - this.strength) * ramp;
 
     const minX = CONFIG.CAVERN_BOUNDS.LEFT + 8;
     const maxX = CONFIG.CAVERN_BOUNDS.RIGHT - 8;

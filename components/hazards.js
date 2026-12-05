@@ -13,13 +13,29 @@ export class HazardSystem {
   reset() {
     this.hazards = [];
     this.spawnTimer = 2.4;
+    this.enabled = true;
+    this.allowSpires = true;
+    this.spawnInterval = 4.0;
+    this.lanceSpeed = 250;
+  }
+
+  loadLevel(levelCfg) {
+    this.reset();
+    if (levelCfg?.hazards) {
+      this.enabled = Boolean(levelCfg.hazards.enabled);
+      this.allowSpires = Boolean(levelCfg.hazards.allowSpires);
+      this.spawnInterval = levelCfg.hazards.spawnInterval ?? 4.0;
+      this.lanceSpeed = levelCfg.hazards.lanceSpeed ?? 250;
+      this.spawnTimer = 2.0;
+    }
   }
 
   update(dt, depth = 1) {
+    if (!this.enabled) return;
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this._spawnHazard(depth);
-      this.spawnTimer = Math.max(2.1, 4.4 - (depth - 1) * 0.25);
+      this.spawnTimer = Math.max(2.0, this.spawnInterval - (depth - 1) * 0.12);
     }
 
     for (let i = this.hazards.length - 1; i >= 0; i--) {
@@ -58,13 +74,13 @@ export class HazardSystem {
   }
 
   _spawnHazard(depth) {
-    const isLance = Math.random() < 0.55;
+    const isLance = !this.allowSpires || Math.random() < 0.55;
     if (isLance) {
       // Horizontal resonant crystal lance across cavern with 1.15s warning telegraph
       const fromLeft = Math.random() < 0.5;
       const yOptions = [245, 345, 455, 595];
       const y = yOptions[Math.floor(Math.random() * yOptions.length)];
-      const speed = 260 + (depth - 1) * 24;
+      const speed = this.lanceSpeed + (depth - 1) * 12;
 
       this.hazards.push({
         kind: 'lance',

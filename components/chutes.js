@@ -82,6 +82,17 @@ export class ChuteSystem {
     this.rewardBannerText = '';
   }
 
+  loadLevel(levelCfg) {
+    this.reset();
+    const obj = levelCfg?.objective;
+    if (!obj) return;
+    this.objectiveName = obj.name;
+    this.maxImbalance = obj.maxImbalance;
+    this.bonusScore = obj.bonusScore;
+    this.chutes.west.target = obj.westTarget;
+    this.chutes.east.target = obj.eastTarget;
+  }
+
   getBalanceState() {
     const diff = this.chutes.west.deliveries - this.chutes.east.deliveries;
     const absDiff = Math.abs(diff);
@@ -125,9 +136,8 @@ export class ChuteSystem {
     const state = this.getBalanceState();
     if (state.complete) {
       const earned = this.bonusScore;
-      this.rewardBannerText = `EQUILIBRIUM COMPLETE · +${earned} RESONANCE`;
+      this.rewardBannerText = `${this.objectiveName} COMPLETE · +${earned} RESONANCE`;
       this.rewardBannerTimer = 2.8;
-      this._advanceObjective();
       return { completed: true, bonusScore: earned, balanced: true };
     }
 

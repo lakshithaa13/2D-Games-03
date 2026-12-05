@@ -42,6 +42,25 @@ export class GameRenderer {
     state.waterCurrents.renderIndicator(ctx, width);
     this._drawFacetSelector(ctx, state.player, width, height);
 
+    if (state.levelBannerTimer > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, state.levelBannerTimer);
+      ctx.fillStyle = 'rgba(13, 10, 22, 0.9)';
+      ctx.strokeStyle = '#e8b966';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(width / 2 - 190, 146, 380, 34, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '700 13px Cinzel, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f3d28f';
+      ctx.fillText(state.levelBannerText, width / 2, 163);
+      ctx.restore();
+    }
+
     if (state.damageFlashTimer > 0) {
       const alpha = (state.damageFlashTimer / 0.35) * 0.32;
       ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;

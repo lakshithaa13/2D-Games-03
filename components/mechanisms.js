@@ -12,6 +12,7 @@ export class MechanismSystem {
   }
 
   reset() {
+    this.enabled = true;
     this.switches = [
       {
         id: 'west-gate-lever',
@@ -89,6 +90,35 @@ export class MechanismSystem {
         facetIndex: 1,
       },
     ];
+  }
+
+  loadLevel(levelCfg) {
+    this.reset();
+    const cfg = levelCfg?.mechanisms;
+    if (!cfg) return;
+
+    // Gate starts open unless gateClosed is true
+    const gateLever = this.switches.find((s) => s.id === 'west-gate-lever');
+    const door = this.doors[0];
+    if (gateLever && door) {
+      gateLever.active = !cfg.gateClosed;
+      gateLever.animAngle = gateLever.active ? 0.55 : -0.55;
+      door.openProgress = gateLever.active ? 1 : 0;
+    }
+
+    // Align bridge lever with center platform height
+    const bridgeLever = this.switches.find((s) => s.id === 'bridge-lever');
+    const centerPlat = levelCfg.platforms?.[1];
+    if (bridgeLever && centerPlat) {
+      bridgeLever.y = centerPlat.y;
+    }
+
+    // Toggle mechanical lifts availability
+    this.liftsEnabled = Boolean(cfg.liftsEnabled);
+    if (!this.liftsEnabled) {
+      this.platforms = [];
+      this.switches = this.switches.filter((s) => s.id === 'west-gate-lever');
+    }
   }
 
   /**
