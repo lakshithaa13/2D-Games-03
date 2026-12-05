@@ -66,11 +66,11 @@ function updateOverlay(mode, summary = {}) {
 const input = new InputController(canvas, logicalSize);
 const renderer = new GameRenderer(ctx);
 const game = new GeodeShiftGame({
-  onHudUpdate: ({ score, depthLabel, westChute, eastChute, quota }) => {
+  onHudUpdate: ({ score, depthLabel, westChute, westTarget, eastChute, eastTarget }) => {
     hudScore.textContent = String(score);
     hudDepth.textContent = depthLabel;
-    hudWestChute.textContent = `${westChute}/${quota}`;
-    hudEastChute.textContent = `${eastChute}/${quota}`;
+    hudWestChute.textContent = `${westChute}/${westTarget}`;
+    hudEastChute.textContent = `${eastChute}/${eastTarget}`;
   },
   onStateChange: (mode, summary) => {
     updateOverlay(mode, summary);

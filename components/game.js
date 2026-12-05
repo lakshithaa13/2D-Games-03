@@ -147,11 +147,26 @@ export class GeodeShiftGame {
           this.sfx.playBargeGroan(barge.strain);
         },
         onDeliver: (barge, chuteId) => {
-          this.chuteSystem.recordDelivery(chuteId, 1, barge.x, barge.y);
+          const outcome = this.chuteSystem.recordDelivery(
+            chuteId,
+            1,
+            barge.x,
+            barge.y
+          );
           const facetIdx = chuteId === 'west' ? 0 : 1;
           this._spawnBurst(barge.x, barge.y, CONFIG.FACETS[facetIdx].primary);
           this.sfx.playCrystalChime(facetIdx);
-          this._addScore(25);
+
+          if (outcome.completed) {
+            this.player.integrity = Math.min(
+              CONFIG.PLAYER.MAX_INTEGRITY,
+              this.player.integrity + 1
+            );
+            this._spawnBurst(this.player.x, this.player.y, '#34d399');
+            this._addScore(25 + outcome.bonusScore);
+          } else {
+            this._addScore(25);
+          }
         },
       }
     );
@@ -335,8 +350,9 @@ export class GeodeShiftGame {
       score: this.score,
       depthLabel: this._getDepthLabel(),
       westChute: chutes.west,
+      westTarget: chutes.westTarget,
       eastChute: chutes.east,
-      quota: chutes.quota,
+      eastTarget: chutes.eastTarget,
     });
   }
 }
