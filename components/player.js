@@ -211,6 +211,9 @@ export class Player {
         if (res.hit) {
           this.onGround = true;
           this.isJumping = false;
+          if (plat.vx) {
+            this.x += plat.vx * dt;
+          }
           if (!wasOnGround && prevVy > 90) {
             this.squashX = 1.18;
             this.squashY = 0.84;

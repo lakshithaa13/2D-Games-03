@@ -24,6 +24,7 @@ export class GameRenderer {
     state.environment.renderBackground(ctx, state.elapsed);
     state.environment.renderMidground(ctx, state.elapsed);
     state.chainSystem.render(ctx, state.elapsed);
+    state.bargeSystem.render(ctx);
     this._drawPulses(ctx, state.pulses);
     this._drawShards(ctx, state.shards);
     this._drawParticles(ctx, state.particles);

@@ -91,4 +91,28 @@ export class SoundEffects {
     osc.start(now);
     osc.stop(now + 0.21);
   }
+
+  /**
+   * Low mechanical groan when a heavy supply barge moves under chain tension.
+   * @param {number} strain
+   */
+  playBargeGroan(strain = 0.5) {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    const base = 68 + strain * 24;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.82, now + 0.24);
+
+    gain.gain.setValueAtTime(0.055, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  }
 }

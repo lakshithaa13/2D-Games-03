@@ -2,6 +2,7 @@ import { CONFIG, DEPTH_NUMERALS } from './config.js';
 import { GeodeEnvironment } from './environment.js';
 import { Player } from './player.js';
 import { ChainSystem } from './chains.js';
+import { BargeSystem } from './barges.js';
 import { SoundEffects } from './audio.js';
 
 /**
@@ -25,6 +26,7 @@ export class GeodeShiftGame {
     this.pulses = [];
     this.environment = new GeodeEnvironment();
     this.chainSystem = new ChainSystem();
+    this.bargeSystem = new BargeSystem();
     this.sfx = new SoundEffects();
   }
 
@@ -39,6 +41,7 @@ export class GeodeShiftGame {
     this.particles = [];
     this.pulses = [];
     this.chainSystem.reset();
+    this.bargeSystem.reset();
     this._emitHud();
     this.callbacks.onStateChange?.(this.mode);
   }
@@ -106,7 +109,12 @@ export class GeodeShiftGame {
       return;
     }
 
-    const collisions = this.player.update(dt, input, this.environment.getCollisionWorld());
+    const world = this.environment.getCollisionWorld();
+    const collisionWorld = {
+      solids: world.solids,
+      platforms: [...world.platforms, ...this.bargeSystem.getPlatformColliders()],
+    };
+    const collisions = this.player.update(dt, input, collisionWorld);
     for (const hit of collisions) {
       this._spawnCollisionDust(hit.x, hit.y, hit.side);
     }
@@ -118,6 +126,14 @@ export class GeodeShiftGame {
       onRatchet: (chain) => {
         this.sfx.playRatchetClick(chain.tension);
         this._spawnCollisionDust(chain.capstan.x, chain.capstan.y - 26, 'top');
+      },
+    });
+    this.bargeSystem.update(dt, this.chainSystem.chains, {
+      onMoveFeedback: (barge) => {
+        this._spawnCollisionDust(barge.x, barge.y - barge.height / 2 - 6, 'bottom');
+      },
+      onGroan: (barge) => {
+        this.sfx.playBargeGroan(barge.strain);
       },
     });
     this._updateSpawning(dt);
