@@ -79,6 +79,12 @@ export class GeodeShiftGame {
     this.startLevel(this.levelIndex);
   }
 
+  returnToMenu() {
+    this.mode = 'title';
+    this.transition = null;
+    this.callbacks.onStateChange?.(this.mode);
+  }
+
   /**
    * Launch or replay any unlocked level directly.
    * @param {number} index

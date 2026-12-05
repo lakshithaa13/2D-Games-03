@@ -26,8 +26,17 @@ const btnSettings = document.getElementById('btn-settings');
 const overlay = document.getElementById('overlay-screen');
 const overlayHeading = document.getElementById('overlay-heading');
 const overlaySubtitle = document.getElementById('overlay-subtitle');
+const levelSelectWrap = document.getElementById('level-select-wrap');
 const levelSelectEl = document.getElementById('level-select');
 const btnStart = document.getElementById('btn-start');
+const btnOverlayRestart = document.getElementById('btn-overlay-restart');
+const btnMainMenu = document.getElementById('btn-main-menu');
+const btnMenuLevels = document.getElementById('btn-menu-levels');
+const btnInstructions = document.getElementById('btn-instructions');
+const btnMenuSettings = document.getElementById('btn-menu-settings');
+
+const instructionsModal = document.getElementById('instructions-modal');
+const btnCloseInstructions = document.getElementById('btn-close-instructions');
 
 const settingsModal = document.getElementById('settings-modal');
 const btnCloseSettings = document.getElementById('btn-close-settings');
@@ -63,24 +72,36 @@ function updateOverlay(mode, summary = {}) {
     btnPause.textContent = 'RESUME';
     overlayHeading.textContent = 'SANCTUM PAUSED';
     overlaySubtitle.textContent =
-      'The cavern holds its breath. Resume when you are ready to channel again.';
-    btnStart.textContent = 'RESUME RUN';
+      'The cavern holds its breath. Resume, restart this chamber, or return to the main menu.';
+    btnStart.textContent = 'RESUME';
+    btnOverlayRestart.classList.remove('hidden');
+    btnMainMenu.classList.remove('hidden');
+    levelSelectWrap.classList.remove('hidden');
   } else if (mode === 'victory') {
     btnPause.textContent = 'PAUSE';
     overlayHeading.textContent = 'SANCTUM MASTERED';
     overlaySubtitle.innerHTML = `All five cavern levels balanced! Final Resonance: <strong>${summary.score ?? 0}</strong>.`;
     btnStart.textContent = 'PLAY AGAIN';
+    btnOverlayRestart.classList.add('hidden');
+    btnMainMenu.classList.remove('hidden');
+    levelSelectWrap.classList.remove('hidden');
   } else if (mode === 'gameover') {
     btnPause.textContent = 'PAUSE';
     overlayHeading.textContent = 'CORE SHATTERED';
-    overlaySubtitle.innerHTML = `You reached <strong>Depth ${summary.depthLabel || 'I'}</strong> with <strong>${summary.score ?? 0}</strong> Resonance.`;
-    btnStart.textContent = 'REFORGE CORE';
+    overlaySubtitle.innerHTML = `You reached <strong>Level ${summary.depthLabel || 'I'}</strong> with <strong>${summary.score ?? 0}</strong> Resonance.`;
+    btnStart.textContent = 'RETRY LEVEL';
+    btnOverlayRestart.classList.add('hidden');
+    btnMainMenu.classList.remove('hidden');
+    levelSelectWrap.classList.remove('hidden');
   } else {
     btnPause.textContent = 'PAUSE';
     overlayHeading.textContent = 'GEODE SHIFT';
-    overlaySubtitle.innerHTML =
-      'Channel the obsidian core. Shift between <strong>Amethyst</strong>, <strong>Ember</strong>, and <strong>Aether</strong> facets to attune incoming crystal shards.';
-    btnStart.textContent = 'ENTER THE SANCTUM';
+    overlaySubtitle.textContent =
+      'Channel the obsidian core, command mechanical capstans, and balance crystalline supply barges against shifting cavern currents.';
+    btnStart.textContent = 'PLAY';
+    btnOverlayRestart.classList.add('hidden');
+    btnMainMenu.classList.add('hidden');
+    levelSelectWrap.classList.remove('hidden');
   }
 }
 
@@ -175,9 +196,37 @@ input.setActionHandlers({
 btnStart.addEventListener('click', () => {
   if (game.mode === 'paused') {
     game.togglePause();
-  } else {
+  } else if (game.mode === 'gameover') {
+    game.restartCurrentLevel();
+  } else if (game.mode === 'victory') {
     game.startNewRun();
+  } else {
+    game.startLevel(game.progress.unlockedLevel);
   }
+});
+
+btnOverlayRestart.addEventListener('click', () => {
+  game.restartCurrentLevel();
+});
+
+btnMainMenu.addEventListener('click', () => {
+  game.returnToMenu();
+});
+
+btnMenuLevels.addEventListener('click', () => {
+  levelSelectWrap.classList.toggle('hidden');
+});
+
+btnInstructions.addEventListener('click', () => {
+  instructionsModal.classList.add('visible');
+});
+
+btnCloseInstructions.addEventListener('click', () => {
+  instructionsModal.classList.remove('visible');
+});
+
+btnMenuSettings.addEventListener('click', () => {
+  settingsModal.classList.add('visible');
 });
 
 btnLevels.addEventListener('click', () => {

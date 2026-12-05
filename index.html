@@ -65,21 +65,49 @@
 
       <div id="overlay-screen" class="overlay visible" role="dialog" aria-modal="true">
         <div class="overlay-card">
+          <div class="brand-crest" aria-hidden="true">◆ ◇ ◆</div>
           <p class="overlay-kicker">ARCANE CAVERN SANCTUM</p>
           <h1 id="overlay-heading">GEODE SHIFT</h1>
           <p id="overlay-subtitle" class="overlay-desc">
-            Channel the obsidian core. Shift between <strong>Amethyst</strong>,
-            <strong>Ember</strong>, and <strong>Aether</strong> facets to attune incoming crystal shards.
+            Channel the obsidian core, command mechanical capstans, and balance crystalline supply barges against shifting cavern currents.
           </p>
-          <div class="controls-hint">
-            <span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Move</span>
-            <span><kbd>W</kbd> / <kbd>↑</kbd> Jump</span>
-            <span><kbd>F</kbd> Switch / Lever / Latch · <kbd>Z</kbd> <kbd>X</kbd> Rotate Capstan</span>
-            <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> or <kbd>Q</kbd> <kbd>E</kbd> Shift Facet</span>
-            <span><kbd>Space</kbd> Pulse</span>
+
+          <div id="level-select-wrap" class="level-select-wrap">
+            <p class="section-label">SELECT CHAMBER</p>
+            <div id="level-select" class="level-select" aria-label="Level selection"></div>
           </div>
-          <div id="level-select" class="level-select" aria-label="Level selection"></div>
-          <button id="btn-start" class="primary-btn" type="button">ENTER THE SANCTUM</button>
+
+          <div class="menu-primary-actions">
+            <button id="btn-start" class="primary-btn" type="button">PLAY</button>
+            <button id="btn-overlay-restart" class="secondary-btn hidden" type="button">RESTART LEVEL</button>
+            <button id="btn-main-menu" class="secondary-btn hidden" type="button">MAIN MENU</button>
+          </div>
+
+          <div class="menu-secondary-actions">
+            <button id="btn-menu-levels" class="ghost-btn" type="button">LEVELS</button>
+            <button id="btn-instructions" class="ghost-btn" type="button">INSTRUCTIONS</button>
+            <button id="btn-menu-settings" class="ghost-btn" type="button">SETTINGS</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="instructions-modal" class="overlay" role="dialog" aria-modal="true" aria-label="Instructions">
+        <div class="overlay-card instructions-card">
+          <p class="overlay-kicker">SANCTUM CODEX</p>
+          <h2 class="settings-title">INSTRUCTIONS</h2>
+          <div class="instructions-grid">
+            <div class="inst-row"><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd><span>Move left &amp; right</span></div>
+            <div class="inst-row"><kbd>W</kbd> / <kbd>↑</kbd><span>Jump across platforms</span></div>
+            <div class="inst-row"><kbd>F</kbd><span>Pull levers, toggle switches, latch chains</span></div>
+            <div class="inst-row"><kbd>Z</kbd> <kbd>X</kbd> / <kbd>J</kbd> <kbd>L</kbd><span>Rotate capstan to haul barges</span></div>
+            <div class="inst-row"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> / <kbd>Q</kbd> <kbd>E</kbd><span>Shift crystal facet</span></div>
+            <div class="inst-row"><kbd>Space</kbd><span>Emit resonant pulse</span></div>
+            <div class="inst-row"><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause or resume</span></div>
+          </div>
+          <p class="inst-tip">
+            Haul supply barges into <strong>West Kiln</strong> and <strong>East Forge</strong> while keeping their imbalance within the objective limit. Dodge crimson crystal hazards!
+          </p>
+          <button id="btn-close-instructions" class="primary-btn" type="button">GOT IT</button>
         </div>
       </div>
 

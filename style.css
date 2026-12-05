@@ -175,6 +175,116 @@ body {
   background: linear-gradient(90deg, #38bdf8, #34d399);
 }
 
+.hidden {
+  display: none !important;
+}
+
+.brand-crest {
+  font-size: 0.95rem;
+  letter-spacing: 0.45em;
+  color: var(--accent-ember);
+  margin-bottom: 6px;
+  text-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+}
+
+.section-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.level-select-wrap {
+  margin-bottom: 18px;
+}
+
+.menu-primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.menu-secondary-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.secondary-btn {
+  padding: 11px 20px;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-ivory);
+  background: rgba(168, 85, 247, 0.2);
+  border: 1px solid var(--border-arcane);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.secondary-btn:hover {
+  background: rgba(168, 85, 247, 0.35);
+  border-color: rgba(168, 85, 247, 0.7);
+}
+
+.ghost-btn {
+  padding: 7px 14px;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #cfc6de;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.ghost-btn:hover {
+  color: #f3d28f;
+  border-color: rgba(232, 185, 102, 0.55);
+  background: rgba(232, 185, 102, 0.1);
+}
+
+.instructions-card {
+  max-width: 500px;
+}
+
+.instructions-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.inst-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  background: rgba(8, 6, 14, 0.68);
+  border: 1px solid rgba(168, 85, 247, 0.2);
+  border-radius: 7px;
+  font-size: 0.84rem;
+  color: #d6cee3;
+}
+
+.inst-tip {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #bfb4d4;
+  margin-bottom: 20px;
+}
+
 .settings-card {
   max-width: 400px;
 }
