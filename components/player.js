@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { resolveSolidAABB, resolveOneWayPlatform } from './collision.js';
 
 const SPRITE_FRAME_SIZE = 64;
 const ANIM_CONFIG = {
@@ -44,12 +45,13 @@ export class Player {
     this.hurtTimer = 0;
     this.shiftFlashTimer = 0;
 
-    // Animation state variables
+    // Animation & feedback state variables
     this.animState = 'idle';
     this.animTime = 0;
     this.animFrame = 0;
     this.squashX = 1;
     this.squashY = 1;
+    this.collisionFeedback = null;
   }
 
   queueJump() {
@@ -85,7 +87,17 @@ export class Player {
     return this.integrity <= 0;
   }
 
-  update(dt, input, platforms) {
+  /**
+   * Update physics, AABB collisions (walls, ceiling, ground, platforms), and animations.
+   * Returns collision events for particle/feedback effects.
+   * @param {number} dt
+   * @param {object} input
+   * @param {{ solids: Array, platforms: Array }} world
+   * @returns {Array<{ side: string, x: number, y: number, kind: string }>}
+   */
+  update(dt, input, world) {
+    const collisions = [];
+
     if (this.pulseCooldown > 0) {
       this.pulseCooldown = Math.max(0, this.pulseCooldown - dt);
     }
@@ -94,6 +106,12 @@ export class Player {
     }
     if (this.shiftFlashTimer > 0) {
       this.shiftFlashTimer = Math.max(0, this.shiftFlashTimer - dt);
+    }
+    if (this.collisionFeedback) {
+      this.collisionFeedback.timer -= dt;
+      if (this.collisionFeedback.timer <= 0) {
+        this.collisionFeedback = null;
+      }
     }
 
     const moveDir = input.getHorizontalAxis();
@@ -139,63 +157,74 @@ export class Player {
     // Apply gravity
     this.vy = Math.min(CONFIG.PLAYER.MAX_FALL_SPEED, this.vy + CONFIG.PLAYER.GRAVITY * dt);
 
+    const prevVx = this.vx;
+    const prevVy = this.vy;
     const prevBottom = this.y + this.height / 2;
     const wasOnGround = this.onGround;
 
-    // Integrate position
+    // 1. Horizontal step + solid AABB resolution (walls)
     this.x += this.vx * dt;
+    for (const solid of world.solids) {
+      const res = resolveSolidAABB(this, solid, 'x');
+      if (res.hit && Math.abs(prevVx) > 80) {
+        this.squashX = 0.86;
+        this.squashY = 1.14;
+        const contactX = res.side === 'right' ? this.x + this.width / 2 : this.x - this.width / 2;
+        const event = { side: res.side, x: contactX, y: this.y, kind: solid.kind || 'wall' };
+        collisions.push(event);
+        this.collisionFeedback = { ...event, timer: 0.16, maxTimer: 0.16 };
+      }
+    }
+
+    // 2. Vertical step + solid AABB resolution (ground & ceiling)
     this.y += this.vy * dt;
-
-    // Clamp horizontally within playable cavern walls
-    const bounds = CONFIG.CAVERN_BOUNDS;
-    const halfW = this.width / 2;
-    const halfH = this.height / 2;
-    if (this.x - halfW < bounds.LEFT) {
-      this.x = bounds.LEFT + halfW;
-      this.vx = 0;
-    } else if (this.x + halfW > bounds.RIGHT) {
-      this.x = bounds.RIGHT - halfW;
-      this.vx = 0;
-    }
-
-    // Ceiling clamp
-    if (this.y - halfH < bounds.TOP) {
-      this.y = bounds.TOP + halfH;
-      if (this.vy < 0) this.vy = 0;
-    }
-
-    // Ground & platform detection
     this.onGround = false;
-    const newBottom = this.y + halfH;
 
-    if (this.vy >= 0) {
-      for (const plat of platforms) {
-        const withinX = this.x + halfW * 0.65 > plat.x && this.x - halfW * 0.65 < plat.x + plat.w;
-        if (!withinX) continue;
+    for (const solid of world.solids) {
+      const res = resolveSolidAABB(this, solid, 'y');
+      if (!res.hit) continue;
 
-        if (prevBottom <= plat.y + 8 && newBottom >= plat.y) {
-          this.y = plat.y - halfH;
-          this.vy = 0;
+      if (res.side === 'top') {
+        this.onGround = true;
+        this.isJumping = false;
+        if (!wasOnGround && prevVy > 110) {
+          this.squashX = 1.2;
+          this.squashY = 0.82;
+          const event = { side: 'top', x: this.x, y: this.y + this.height / 2, kind: solid.kind || 'ground' };
+          collisions.push(event);
+          this.collisionFeedback = { ...event, timer: 0.18, maxTimer: 0.18 };
+        }
+      } else if (res.side === 'bottom' && prevVy < -80) {
+        this.squashX = 1.15;
+        this.squashY = 0.85;
+        const event = { side: 'bottom', x: this.x, y: this.y - this.height / 2, kind: solid.kind || 'ceiling' };
+        collisions.push(event);
+        this.collisionFeedback = { ...event, timer: 0.16, maxTimer: 0.16 };
+      }
+    }
+
+    // 3. One-way platform resolution (prevents falling through platforms)
+    if (!this.onGround && this.vy >= 0) {
+      for (const plat of world.platforms) {
+        if (plat.solid) continue;
+        const res = resolveOneWayPlatform(this, prevBottom, plat);
+        if (res.hit) {
           this.onGround = true;
           this.isJumping = false;
-          if (!wasOnGround) {
-            this.squashX = 1.2;
-            this.squashY = 0.82;
+          if (!wasOnGround && prevVy > 90) {
+            this.squashX = 1.18;
+            this.squashY = 0.84;
+            const event = { side: 'top', x: this.x, y: plat.y, kind: 'platform' };
+            collisions.push(event);
+            this.collisionFeedback = { ...event, timer: 0.18, maxTimer: 0.18 };
           }
           break;
         }
       }
     }
 
-    // Fallback floor clamp inside playable area
-    if (this.y + halfH > bounds.BOTTOM + 12) {
-      this.y = bounds.BOTTOM + 12 - halfH;
-      this.vy = 0;
-      this.onGround = true;
-      this.isJumping = false;
-    }
-
     this._updateAnimation(dt);
+    return collisions;
   }
 
   _updateAnimation(dt) {
@@ -270,6 +299,26 @@ export class Player {
     );
 
     ctx.restore();
+
+    // Render subtle collision contact flash when hitting walls, ceiling, ground, or platforms
+    if (this.collisionFeedback) {
+      const fb = this.collisionFeedback;
+      const ratio = fb.timer / fb.maxTimer;
+      ctx.save();
+      ctx.globalAlpha = ratio * 0.75;
+      ctx.strokeStyle = facet.core;
+      ctx.shadowColor = facet.primary;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (fb.side === 'left' || fb.side === 'right') {
+        ctx.arc(fb.x, fb.y, 14 * (1 - ratio * 0.5), 0, Math.PI * 2);
+      } else {
+        ctx.ellipse(fb.x, fb.y, 22 * (1.2 - ratio * 0.4), 5, 0, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /**

@@ -84,7 +84,10 @@ export class GeodeShiftGame {
       return;
     }
 
-    this.player.update(dt, input, this.environment.platforms);
+    const collisions = this.player.update(dt, input, this.environment.getCollisionWorld());
+    for (const hit of collisions) {
+      this._spawnCollisionDust(hit.x, hit.y, hit.side);
+    }
     this._updateSpawning(dt);
     this._updateShards(dt);
     this._updatePulses(dt);
@@ -201,6 +204,31 @@ export class GeodeShiftGame {
       if (p.life <= 0) {
         this.particles.splice(i, 1);
       }
+    }
+  }
+
+  _spawnCollisionDust(x, y, side) {
+    const color = CONFIG.FACETS[this.player.facetIndex].core;
+    const count = 6;
+    for (let i = 0; i < count; i++) {
+      let angle = Math.random() * Math.PI * 2;
+      if (side === 'top') angle = -Math.PI + Math.random() * Math.PI;
+      else if (side === 'bottom') angle = Math.random() * Math.PI;
+      else if (side === 'left') angle = (Math.random() - 0.5) * Math.PI;
+      else if (side === 'right') angle = Math.PI + (Math.random() - 0.5) * Math.PI;
+
+      const speed = 35 + Math.random() * 85;
+      const maxLife = 0.22 + Math.random() * 0.2;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 1.5 + Math.random() * 1.8,
+        color,
+        life: maxLife,
+        maxLife,
+      });
     }
   }
 

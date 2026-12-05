@@ -13,6 +13,7 @@ export class GeodeEnvironment {
     this.farSpires = this._createFarSpires();
     this.cavernWalls = this._createCavernWalls();
     this.platforms = this._createGroundPlatforms();
+    this.solidColliders = this._createSolidColliders();
     this.crystalFormations = this._createCrystalFormations();
     this.decorations = this._createCrystalDecorations();
     this.particles = this._createAtmosphericParticles();
@@ -169,6 +170,27 @@ export class GeodeEnvironment {
         ],
       },
     ];
+  }
+
+  _createSolidColliders() {
+    const bounds = CONFIG.CAVERN_BOUNDS;
+    return [
+      // Left rocky cavern wall
+      { x: 0, y: 0, w: bounds.LEFT, h: this.height, kind: 'wall' },
+      // Right rocky cavern wall
+      { x: bounds.RIGHT, y: 0, w: this.width - bounds.RIGHT, h: this.height, kind: 'wall' },
+      // Cavern ceiling arch
+      { x: 0, y: 0, w: this.width, h: bounds.TOP, kind: 'ceiling' },
+      // Main cavern ground floor
+      { x: 70, y: 638, w: 1140, h: 82, kind: 'ground' },
+    ];
+  }
+
+  getCollisionWorld() {
+    return {
+      solids: this.solidColliders,
+      platforms: this.platforms,
+    };
   }
 
   _createCrystalFormations() {
