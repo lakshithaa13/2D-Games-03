@@ -146,8 +146,8 @@ export class BargeSystem {
         const dir = Math.sign(barge.hauledX - barge.x);
         const dist = Math.abs(barge.hauledX - barge.x);
         if (dist > 2) {
-          const pullStrength = (excess / (1 - barge.tensionThreshold)) * 185;
-          netForce = dir * Math.max(0, pullStrength - barge.resistance * 24);
+          const pullStrength = (excess / (1 - barge.tensionThreshold)) * 240;
+          netForce = dir * Math.max(0, pullStrength - barge.resistance * 20);
         }
         barge.strain = Math.min(1, excess * 2.2);
       } else {
@@ -160,8 +160,8 @@ export class BargeSystem {
         barge.strain = Math.max(0, barge.strain - dt * 2.5);
       }
 
-      // Apply shifting subterranean water current force to the barge
-      netForce += currentForce * 62;
+      // Apply shifting subterranean water current force (capped so high tension always wins)
+      netForce += currentForce * 42;
 
       // Apply acceleration scaled by heavy barge weight
       const accel = (netForce / barge.weight) * 140;

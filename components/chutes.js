@@ -142,13 +142,14 @@ export class ChuteSystem {
     }
 
     if (!state.balanced) {
+      const targetHint = state.diff > 0 ? 'EAST FORGE' : 'WEST KILN';
       this.popups.push({
         x: CONFIG.LOGICAL_WIDTH / 2,
         y: 112,
-        text: 'IMBALANCE DETECTED — ROUTE TO LAGGING CHUTE',
+        text: `IMBALANCED — DELIVER TO ${targetHint}`,
         color: '#f87171',
-        life: 1.35,
-        maxLife: 1.35,
+        life: 1.4,
+        maxLife: 1.4,
       });
     }
 
@@ -294,9 +295,10 @@ export class ChuteSystem {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = balance.balanced ? '#f3d28f' : '#fca5a5';
+    const lagging = balance.diff > 0 ? 'EAST' : 'WEST';
     const status = balance.balanced
-      ? `${this.objectiveName} · MAX DIFF ${this.maxImbalance}`
-      : `IMBALANCED (${balance.absDiff} > ${this.maxImbalance}) · BALANCE CHUTES`;
+      ? `W ${this.chutes.west.deliveries}/${this.chutes.west.target} · E ${this.chutes.east.deliveries}/${this.chutes.east.target} · MAX Δ ${this.maxImbalance}`
+      : `IMBALANCED (Δ ${balance.absDiff} > ${this.maxImbalance}) · HAUL TO ${lagging}`;
     ctx.fillText(status, cx, y + 11);
 
     // Balance needle bar
