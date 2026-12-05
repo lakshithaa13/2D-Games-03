@@ -11,11 +11,13 @@ const hudScore = document.getElementById('hud-score');
 const hudDepth = document.getElementById('hud-depth');
 const hudWestChute = document.getElementById('hud-west-chute');
 const hudEastChute = document.getElementById('hud-east-chute');
+const btnLevels = document.getElementById('btn-levels');
 const btnPause = document.getElementById('btn-pause');
 
 const overlay = document.getElementById('overlay-screen');
 const overlayHeading = document.getElementById('overlay-heading');
 const overlaySubtitle = document.getElementById('overlay-subtitle');
+const levelSelectEl = document.getElementById('level-select');
 const btnStart = document.getElementById('btn-start');
 
 const logicalSize = {
@@ -68,6 +70,30 @@ function updateOverlay(mode, summary = {}) {
   }
 }
 
+function renderLevelSelector(summary, currentIndex) {
+  levelSelectEl.innerHTML = '';
+  for (const item of summary) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'level-chip';
+    if (item.completed) btn.classList.add('completed');
+    if (item.index === currentIndex) btn.classList.add('active');
+    btn.disabled = !item.unlocked;
+    btn.title = item.unlocked
+      ? `${item.name}${item.bestScore ? ` (Best: ${item.bestScore})` : ''}`
+      : `Complete Level ${item.index} to unlock`;
+    btn.textContent = item.completed
+      ? `${item.numeral} ✓`
+      : item.unlocked
+      ? item.numeral
+      : `${item.numeral} 🔒`;
+    btn.addEventListener('click', () => {
+      game.startLevel(item.index);
+    });
+    levelSelectEl.appendChild(btn);
+  }
+}
+
 const input = new InputController(canvas, logicalSize);
 const renderer = new GameRenderer(ctx);
 const game = new GeodeShiftGame({
@@ -80,7 +106,12 @@ const game = new GeodeShiftGame({
   onStateChange: (mode, summary) => {
     updateOverlay(mode, summary);
   },
+  onProgressUpdate: (summary, currentIndex) => {
+    renderLevelSelector(summary, currentIndex);
+  },
 });
+
+renderLevelSelector(game.progress.getSummary(), game.levelIndex);
 
 input.setActionHandlers({
   onShiftFacet: (indexOrDelta, absolute) => game.shiftFacet(indexOrDelta, absolute),
@@ -96,6 +127,15 @@ btnStart.addEventListener('click', () => {
     game.togglePause();
   } else {
     game.startNewRun();
+  }
+});
+
+btnLevels.addEventListener('click', () => {
+  if (game.mode === 'playing') {
+    game.togglePause();
+  } else {
+    renderLevelSelector(game.progress.getSummary(), game.levelIndex);
+    overlay.classList.add('visible');
   }
 });
 

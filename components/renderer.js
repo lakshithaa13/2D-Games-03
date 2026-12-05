@@ -67,6 +67,41 @@ export class GameRenderer {
       ctx.fillRect(0, 0, width, height);
     }
 
+    if (state.transition) {
+      this._drawLevelTransition(ctx, state.transition, width, height);
+    }
+
+    ctx.restore();
+  }
+
+  _drawLevelTransition(ctx, tr, width, height) {
+    const progress =
+      tr.phase === 'out'
+        ? Math.min(1, tr.timer / tr.halfDuration)
+        : 1 - Math.min(1, (tr.timer - tr.halfDuration) / (tr.totalDuration - tr.halfDuration));
+
+    ctx.save();
+    ctx.fillStyle = `rgba(5, 4, 10, ${progress * 0.92})`;
+    ctx.fillRect(0, 0, width, height);
+
+    const cx = width / 2;
+    const cy = height / 2;
+    const ringRadius = 40 + progress * 240;
+
+    ctx.strokeStyle = `rgba(232, 185, 102, ${progress * 0.85})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (tr.phase === 'out') {
+      ctx.font = '700 22px Cinzel, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = `rgba(243, 210, 143, ${progress})`;
+      ctx.fillText(tr.title, cx, cy);
+    }
+
     ctx.restore();
   }
 

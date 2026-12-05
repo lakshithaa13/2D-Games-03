@@ -1,5 +1,6 @@
 import { CONFIG, DEPTH_NUMERALS } from './config.js';
 import { LEVELS } from './levels.js';
+import { ProgressTracker } from './progress.js';
 import { GeodeEnvironment } from './environment.js';
 import { Player } from './player.js';
 import { ChainSystem } from './chains.js';
@@ -27,7 +28,9 @@ export class GeodeShiftGame {
     this.spawnTimer = 0;
     this.levelBannerTimer = 0;
     this.levelBannerText = '';
+    this.transition = null;
 
+    this.progress = new ProgressTracker();
     this.player = new Player();
     this.shards = [];
     this.particles = [];
@@ -65,18 +68,29 @@ export class GeodeShiftGame {
   }
 
   startNewRun() {
+    this.startLevel(0);
+  }
+
+  /**
+   * Launch or replay any unlocked level directly.
+   * @param {number} index
+   */
+  startLevel(index = 0) {
+    if (!this.progress.isUnlocked(index)) return;
     this.sfx.unlock();
     this.mode = 'playing';
     this.score = 0;
     this.spawnTimer = 0.5;
     this.shakeTimer = 0;
     this.damageFlashTimer = 0;
+    this.transition = null;
     this.player.reset();
     this.shards = [];
     this.particles = [];
     this.pulses = [];
-    this._applyLevel(0, true);
+    this._applyLevel(index, true);
     this.callbacks.onStateChange?.(this.mode);
+    this.callbacks.onProgressUpdate?.(this.progress.getSummary(), this.levelIndex);
   }
 
   togglePause() {
@@ -162,6 +176,11 @@ export class GeodeShiftGame {
       return;
     }
 
+    if (this.transition) {
+      this._updateTransition(dt);
+      return;
+    }
+
     const world = this.environment.getCollisionWorld();
     const collisionWorld = {
       solids: [...world.solids, ...this.mechanismSystem.getSolidColliders()],
@@ -217,8 +236,19 @@ export class GeodeShiftGame {
             this._spawnBurst(this.player.x, this.player.y, '#34d399');
             this._addScore(25 + outcome.bonusScore);
 
+            this.progress.markCompleted(this.levelIndex, this.score);
+            this.callbacks.onProgressUpdate?.(this.progress.getSummary(), this.levelIndex);
+
             if (this.levelIndex + 1 < LEVELS.length) {
-              this._applyLevel(this.levelIndex + 1, true);
+              const curr = LEVELS[this.levelIndex];
+              this.transition = {
+                phase: 'out',
+                timer: 0,
+                halfDuration: 0.85,
+                totalDuration: 1.7,
+                nextLevelIndex: this.levelIndex + 1,
+                title: `LEVEL ${curr.numeral} COMPLETE`,
+              };
             } else {
               this.mode = 'victory';
               this.callbacks.onStateChange?.(this.mode, {
@@ -243,6 +273,23 @@ export class GeodeShiftGame {
     this._updateShards(dt);
     this._updatePulses(dt);
     this._updateParticles(dt);
+  }
+
+  _updateTransition(dt) {
+    const tr = this.transition;
+    tr.timer += dt;
+
+    if (tr.phase === 'out' && tr.timer >= tr.halfDuration) {
+      tr.phase = 'in';
+      this.player.reset();
+      this.shards = [];
+      this.particles = [];
+      this.pulses = [];
+      this._applyLevel(tr.nextLevelIndex, true);
+      this.callbacks.onProgressUpdate?.(this.progress.getSummary(), this.levelIndex);
+    } else if (tr.phase === 'in' && tr.timer >= tr.totalDuration) {
+      this.transition = null;
+    }
   }
 
   _updateSpawning(dt) {
