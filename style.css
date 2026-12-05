@@ -46,18 +46,30 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 16px;
-  background: linear-gradient(180deg, rgba(25, 20, 38, 0.92), rgba(13, 10, 20, 0.92));
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: linear-gradient(180deg, rgba(24, 19, 38, 0.94), rgba(11, 8, 19, 0.94));
   border: 1px solid var(--border-arcane);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
+}
+
+.hud-left,
+.hud-stats,
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .hud-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  margin-right: 4px;
 }
 
 .hud-sigil {
@@ -118,6 +130,89 @@ body {
 
 .stat-east .stat-value {
   color: #fcd34d;
+}
+
+.stat-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #bfb4d4;
+}
+
+.health-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.health-pip {
+  font-size: 0.9rem;
+  color: #f3d28f;
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+}
+
+.health-pip.empty {
+  color: rgba(255, 255, 255, 0.18);
+  text-shadow: none;
+}
+
+.mini-bar {
+  width: 46px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mini-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #a855f7, #f3d28f);
+  transition: width 0.12s linear;
+}
+
+.mini-fill.barge-fill {
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+}
+
+.settings-card {
+  max-width: 400px;
+}
+
+.settings-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.14em;
+  margin-bottom: 18px;
+  color: var(--text-ivory);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: rgba(8, 6, 14, 0.7);
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--text-ivory);
+  cursor: pointer;
+}
+
+.setting-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #d4a65a;
+  cursor: pointer;
 }
 
 .hud-btn {

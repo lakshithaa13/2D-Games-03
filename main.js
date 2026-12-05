@@ -8,17 +8,31 @@ const ctx = canvas.getContext('2d');
 const stage = document.getElementById('canvas-stage');
 
 const hudScore = document.getElementById('hud-score');
+const hudHealth = document.getElementById('hud-health');
 const hudDepth = document.getElementById('hud-depth');
+const hudObjective = document.getElementById('hud-objective');
 const hudWestChute = document.getElementById('hud-west-chute');
 const hudEastChute = document.getElementById('hud-east-chute');
+const hudTension = document.getElementById('hud-tension');
+const hudTensionBar = document.getElementById('hud-tension-bar');
+const hudBarge = document.getElementById('hud-barge');
+const hudBargeBar = document.getElementById('hud-barge-bar');
+
 const btnLevels = document.getElementById('btn-levels');
 const btnPause = document.getElementById('btn-pause');
+const btnRestart = document.getElementById('btn-restart');
+const btnSettings = document.getElementById('btn-settings');
 
 const overlay = document.getElementById('overlay-screen');
 const overlayHeading = document.getElementById('overlay-heading');
 const overlaySubtitle = document.getElementById('overlay-subtitle');
 const levelSelectEl = document.getElementById('level-select');
 const btnStart = document.getElementById('btn-start');
+
+const settingsModal = document.getElementById('settings-modal');
+const btnCloseSettings = document.getElementById('btn-close-settings');
+const optAudio = document.getElementById('opt-audio');
+const optShake = document.getElementById('opt-shake');
 
 const logicalSize = {
   width: CONFIG.LOGICAL_WIDTH,
@@ -94,14 +108,43 @@ function renderLevelSelector(summary, currentIndex) {
   }
 }
 
+function renderHealthPips(health, maxHealth) {
+  hudHealth.innerHTML = '';
+  for (let i = 0; i < maxHealth; i++) {
+    const pip = document.createElement('span');
+    pip.className = i < health ? 'health-pip' : 'health-pip empty';
+    pip.textContent = '◆';
+    hudHealth.appendChild(pip);
+  }
+}
+
 const input = new InputController(canvas, logicalSize);
 const renderer = new GameRenderer(ctx);
 const game = new GeodeShiftGame({
-  onHudUpdate: ({ score, depthLabel, westChute, westTarget, eastChute, eastTarget }) => {
+  onHudUpdate: ({
+    score,
+    health,
+    maxHealth,
+    depthLabel,
+    objectiveName,
+    maxImbalance,
+    westChute,
+    westTarget,
+    eastChute,
+    eastTarget,
+    chainTension,
+    bargeProgress,
+  }) => {
     hudScore.textContent = String(score);
-    hudDepth.textContent = depthLabel;
+    renderHealthPips(health, maxHealth);
+    hudDepth.textContent = `LVL ${depthLabel}`;
+    hudObjective.textContent = `${objectiveName} · Δ≤${maxImbalance}`;
     hudWestChute.textContent = `${westChute}/${westTarget}`;
     hudEastChute.textContent = `${eastChute}/${eastTarget}`;
+    hudTension.textContent = `${chainTension}%`;
+    hudTensionBar.style.width = `${chainTension}%`;
+    hudBarge.textContent = `${bargeProgress}%`;
+    hudBargeBar.style.width = `${bargeProgress}%`;
   },
   onStateChange: (mode, summary) => {
     updateOverlay(mode, summary);
@@ -112,6 +155,7 @@ const game = new GeodeShiftGame({
 });
 
 renderLevelSelector(game.progress.getSummary(), game.levelIndex);
+game._emitHud();
 
 input.setActionHandlers({
   onShiftFacet: (indexOrDelta, absolute) => game.shiftFacet(indexOrDelta, absolute),
@@ -145,6 +189,29 @@ btnPause.addEventListener('click', () => {
   } else {
     game.togglePause();
   }
+});
+
+btnRestart.addEventListener('click', () => {
+  game.restartCurrentLevel();
+});
+
+btnSettings.addEventListener('click', () => {
+  if (game.mode === 'playing') {
+    game.togglePause();
+  }
+  settingsModal.classList.add('visible');
+});
+
+btnCloseSettings.addEventListener('click', () => {
+  settingsModal.classList.remove('visible');
+});
+
+optAudio.addEventListener('change', () => {
+  game.sfx.muted = !optAudio.checked;
+});
+
+optShake.addEventListener('change', () => {
+  game.settings.screenShake = optShake.checked;
 });
 
 window.addEventListener('resize', resizeCanvas);

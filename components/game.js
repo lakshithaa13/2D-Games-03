@@ -43,6 +43,10 @@ export class GeodeShiftGame {
     this.hazardSystem = new HazardSystem();
     this.mechanismSystem = new MechanismSystem();
     this.sfx = new SoundEffects();
+    this.settings = {
+      screenShake: true,
+    };
+    this.hudSyncTimer = 0;
     this.shakeTimer = 0;
     this.damageFlashTimer = 0;
     this._applyLevel(0, false);
@@ -69,6 +73,10 @@ export class GeodeShiftGame {
 
   startNewRun() {
     this.startLevel(0);
+  }
+
+  restartCurrentLevel() {
+    this.startLevel(this.levelIndex);
   }
 
   /**
@@ -273,6 +281,12 @@ export class GeodeShiftGame {
     this._updateShards(dt);
     this._updatePulses(dt);
     this._updateParticles(dt);
+
+    this.hudSyncTimer += dt;
+    if (this.hudSyncTimer >= 0.1) {
+      this.hudSyncTimer = 0;
+      this._emitHud();
+    }
   }
 
   _updateTransition(dt) {
@@ -383,8 +397,11 @@ export class GeodeShiftGame {
     const shattered = this.player.takeDamage(sourceX);
     this._spawnBurst(sourceX, sourceY, '#ef4444');
     this.sfx.playDamage();
-    this.shakeTimer = 0.25;
+    if (this.settings.screenShake) {
+      this.shakeTimer = 0.25;
+    }
     this.damageFlashTimer = 0.35;
+    this._emitHud();
 
     if (shattered) {
       this.mode = 'gameover';
@@ -472,13 +489,35 @@ export class GeodeShiftGame {
 
   _emitHud() {
     const chutes = this.chuteSystem.getSummary();
+    const enabledChains = this.chainSystem.chains.filter((c) => c.enabled);
+    const activeChain =
+      enabledChains.find((c) => c.inRange) || enabledChains[0] || null;
+    const chainTension = activeChain ? Math.round(activeChain.tension * 100) : 0;
+
+    let bargeProgress = 0;
+    if (this.bargeSystem.barges.length > 0) {
+      const targetBarge =
+        (activeChain &&
+          this.bargeSystem.barges.find((b) => b.chainId === activeChain.id)) ||
+        this.bargeSystem.barges[0];
+      const span = Math.max(1, Math.abs(targetBarge.hauledX - targetBarge.restX));
+      const traveled = Math.abs(targetBarge.x - targetBarge.restX);
+      bargeProgress = Math.min(100, Math.round((traveled / span) * 100));
+    }
+
     this.callbacks.onHudUpdate?.({
       score: this.score,
+      health: this.player.integrity,
+      maxHealth: CONFIG.PLAYER.MAX_INTEGRITY,
       depthLabel: this._getDepthLabel(),
+      objectiveName: chutes.objectiveName,
+      maxImbalance: this.chuteSystem.maxImbalance,
       westChute: chutes.west,
       westTarget: chutes.westTarget,
       eastChute: chutes.east,
       eastTarget: chutes.eastTarget,
+      chainTension,
+      bargeProgress,
     });
   }
 }
