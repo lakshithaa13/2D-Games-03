@@ -21,59 +21,15 @@ export class GameRenderer {
     const height = CONFIG.LOGICAL_HEIGHT;
 
     ctx.save();
-    this._drawCavernBackdrop(ctx, width, height, state.elapsed);
-    this._drawAmbientMotes(ctx, state.motes);
+    state.environment.renderBackground(ctx, state.elapsed);
+    state.environment.renderMidground(ctx, state.elapsed);
     this._drawPulses(ctx, state.pulses);
     this._drawShards(ctx, state.shards);
     this._drawParticles(ctx, state.particles);
     this._drawPlayerCore(ctx, state.player, state.elapsed);
+    state.environment.renderForeground(ctx, state.elapsed);
     this._drawFacetSelector(ctx, state.player, width, height);
     ctx.restore();
-  }
-
-  _drawCavernBackdrop(ctx, width, height, elapsed) {
-    const cx = width / 2;
-    const cy = height / 2;
-
-    const bgGrad = ctx.createRadialGradient(cx, cy, 40, cx, cy, width * 0.65);
-    bgGrad.addColorStop(0, CONFIG.PALETTE.BG_INNER);
-    bgGrad.addColorStop(1, CONFIG.PALETTE.BG_OUTER);
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Subtle rotating arcane rune rings in the sanctum floor
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    ctx.strokeStyle = CONFIG.PALETTE.RUNE_RING;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, 210, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = CONFIG.PALETTE.RUNE_LINE;
-    ctx.beginPath();
-    ctx.arc(0, 0, 310, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.rotate(elapsed * 0.06);
-    for (let i = 0; i < 8; i++) {
-      const angle = (i * Math.PI) / 4;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(angle) * 185, Math.sin(angle) * 185);
-      ctx.lineTo(Math.cos(angle) * 235, Math.sin(angle) * 235);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  _drawAmbientMotes(ctx, motes) {
-    for (const mote of motes) {
-      ctx.fillStyle = `rgba(220, 195, 255, ${mote.alpha})`;
-      ctx.beginPath();
-      ctx.arc(mote.x, mote.y, mote.size, 0, Math.PI * 2);
-      ctx.fill();
-    }
   }
 
   _drawPulses(ctx, pulses) {

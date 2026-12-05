@@ -1,4 +1,5 @@
 import { CONFIG, DEPTH_NUMERALS } from './config.js';
+import { GeodeEnvironment } from './environment.js';
 
 /**
  * Core game state and simulation for GEODE SHIFT.
@@ -19,7 +20,7 @@ export class GeodeShiftGame {
     this.shards = [];
     this.particles = [];
     this.pulses = [];
-    this.motes = this._createAmbientMotes();
+    this.environment = new GeodeEnvironment();
   }
 
   _createInitialPlayer() {
@@ -31,21 +32,6 @@ export class GeodeShiftGame {
       integrity: CONFIG.PLAYER.MAX_INTEGRITY,
       pulseCooldown: 0,
     };
-  }
-
-  _createAmbientMotes() {
-    const motes = [];
-    for (let i = 0; i < CONFIG.AMBIENT.MOTE_COUNT; i++) {
-      motes.push({
-        x: Math.random() * CONFIG.LOGICAL_WIDTH,
-        y: Math.random() * CONFIG.LOGICAL_HEIGHT,
-        vx: (Math.random() - 0.5) * 14,
-        vy: -8 - Math.random() * 14,
-        size: 1 + Math.random() * 2,
-        alpha: 0.15 + Math.random() * 0.35,
-      });
-    }
-    return motes;
   }
 
   startNewRun() {
@@ -107,7 +93,7 @@ export class GeodeShiftGame {
 
   update(dt, input) {
     this.elapsed += dt;
-    this._updateMotes(dt);
+    this.environment.update(dt);
 
     if (this.mode !== 'playing') {
       return;
@@ -118,19 +104,6 @@ export class GeodeShiftGame {
     this._updateShards(dt);
     this._updatePulses(dt);
     this._updateParticles(dt);
-  }
-
-  _updateMotes(dt) {
-    for (const mote of this.motes) {
-      mote.x += mote.vx * dt;
-      mote.y += mote.vy * dt;
-      if (mote.y < -6) {
-        mote.y = CONFIG.LOGICAL_HEIGHT + 6;
-        mote.x = Math.random() * CONFIG.LOGICAL_WIDTH;
-      }
-      if (mote.x < -6) mote.x = CONFIG.LOGICAL_WIDTH + 6;
-      if (mote.x > CONFIG.LOGICAL_WIDTH + 6) mote.x = -6;
-    }
   }
 
   _updatePlayer(dt, input) {
@@ -153,9 +126,10 @@ export class GeodeShiftGame {
       }
     }
 
-    const pad = this.player.radius + 14;
-    this.player.x = Math.max(pad, Math.min(CONFIG.LOGICAL_WIDTH - pad, this.player.x));
-    this.player.y = Math.max(pad, Math.min(CONFIG.LOGICAL_HEIGHT - pad - 44, this.player.y));
+    const bounds = CONFIG.CAVERN_BOUNDS;
+    const r = this.player.radius;
+    this.player.x = Math.max(bounds.LEFT + r, Math.min(bounds.RIGHT - r, this.player.x));
+    this.player.y = Math.max(bounds.TOP + r, Math.min(bounds.BOTTOM - r, this.player.y));
   }
 
   _updateSpawning(dt) {

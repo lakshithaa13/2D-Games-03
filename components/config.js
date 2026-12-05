@@ -8,6 +8,13 @@ export const CONFIG = {
   LOGICAL_HEIGHT: 720,
   MAX_DELTA_SECONDS: 0.05,
 
+  CAVERN_BOUNDS: {
+    LEFT: 122,
+    RIGHT: 1158,
+    TOP: 64,
+    BOTTOM: 626,
+  },
+
   PLAYER: {
     RADIUS: 24,
     SPEED: 360,
