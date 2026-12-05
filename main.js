@@ -28,8 +28,19 @@
   }
 
   const canvas = document.getElementById('game-canvas');
-  const ctx = canvas.getContext('2d');
   const stage = document.getElementById('canvas-stage');
+
+  if (!canvas || !stage) {
+    console.error("GEODE SHIFT: Canvas or stage element is missing.");
+    return;
+  }
+
+  const ctx = canvas.getContext('2d');
+
+  if (!ctx) {
+    console.error("GEODE SHIFT: Canvas 2D context is unavailable.");
+    return;
+  }
 
   const hudScore = document.getElementById('hud-score');
   const hudHealth = document.getElementById('hud-health');
