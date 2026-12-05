@@ -104,6 +104,22 @@ body {
   color: #f3d28f;
 }
 
+.stat-west {
+  border-color: rgba(168, 85, 247, 0.42);
+}
+
+.stat-west .stat-value {
+  color: #d8b4fe;
+}
+
+.stat-east {
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+.stat-east .stat-value {
+  color: #fcd34d;
+}
+
 .hud-btn {
   padding: 6px 14px;
   font-family: var(--font-display);

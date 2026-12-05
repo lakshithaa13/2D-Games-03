@@ -4,6 +4,7 @@ import { Player } from './player.js';
 import { ChainSystem } from './chains.js';
 import { BargeSystem } from './barges.js';
 import { WaterCurrentSystem } from './currents.js';
+import { ChuteSystem } from './chutes.js';
 import { SoundEffects } from './audio.js';
 
 /**
@@ -29,6 +30,7 @@ export class GeodeShiftGame {
     this.chainSystem = new ChainSystem();
     this.bargeSystem = new BargeSystem();
     this.waterCurrents = new WaterCurrentSystem();
+    this.chuteSystem = new ChuteSystem();
     this.sfx = new SoundEffects();
   }
 
@@ -45,6 +47,7 @@ export class GeodeShiftGame {
     this.chainSystem.reset();
     this.bargeSystem.reset();
     this.waterCurrents.reset();
+    this.chuteSystem.reset();
     this._emitHud();
     this.callbacks.onStateChange?.(this.mode);
   }
@@ -143,8 +146,16 @@ export class GeodeShiftGame {
         onGroan: (barge) => {
           this.sfx.playBargeGroan(barge.strain);
         },
+        onDeliver: (barge, chuteId) => {
+          this.chuteSystem.recordDelivery(chuteId, 1, barge.x, barge.y);
+          const facetIdx = chuteId === 'west' ? 0 : 1;
+          this._spawnBurst(barge.x, barge.y, CONFIG.FACETS[facetIdx].primary);
+          this.sfx.playCrystalChime(facetIdx);
+          this._addScore(25);
+        },
       }
     );
+    this.chuteSystem.update(dt);
     this._updateSpawning(dt);
     this._updateShards(dt);
     this._updatePulses(dt);
@@ -319,9 +330,13 @@ export class GeodeShiftGame {
   }
 
   _emitHud() {
+    const chutes = this.chuteSystem.getSummary();
     this.callbacks.onHudUpdate?.({
       score: this.score,
       depthLabel: this._getDepthLabel(),
+      westChute: chutes.west,
+      eastChute: chutes.east,
+      quota: chutes.quota,
     });
   }
 }

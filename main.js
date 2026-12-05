@@ -9,6 +9,8 @@ const stage = document.getElementById('canvas-stage');
 
 const hudScore = document.getElementById('hud-score');
 const hudDepth = document.getElementById('hud-depth');
+const hudWestChute = document.getElementById('hud-west-chute');
+const hudEastChute = document.getElementById('hud-east-chute');
 const btnPause = document.getElementById('btn-pause');
 
 const overlay = document.getElementById('overlay-screen');
@@ -64,9 +66,11 @@ function updateOverlay(mode, summary = {}) {
 const input = new InputController(canvas, logicalSize);
 const renderer = new GameRenderer(ctx);
 const game = new GeodeShiftGame({
-  onHudUpdate: ({ score, depthLabel }) => {
+  onHudUpdate: ({ score, depthLabel, westChute, eastChute, quota }) => {
     hudScore.textContent = String(score);
     hudDepth.textContent = depthLabel;
+    hudWestChute.textContent = `${westChute}/${quota}`;
+    hudEastChute.textContent = `${eastChute}/${quota}`;
   },
   onStateChange: (mode, summary) => {
     updateOverlay(mode, summary);

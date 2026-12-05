@@ -32,6 +32,11 @@ export class BargeSystem {
         resistance: 0.42,
         friction: 48,
         tensionThreshold: 0.56,
+        // Delivery & cargo distribution state
+        hasCargo: true,
+        reloadTimer: 0,
+        westDeliveryX: 235,
+        eastDeliveryX: null,
         // Feedback state
         strain: 0,
         moving: false,
@@ -44,18 +49,22 @@ export class BargeSystem {
         chainId: 'altar-capstan',
         name: 'Sanctum Core Barge',
         facetIndex: 2,
-        x: 745,
+        x: 660,
         y: 318,
         width: 132,
         height: 30,
         restX: 760,
         hauledX: 545,
-        // Heaviest barge
+        // Heaviest barge — distributes to BOTH West & East chutes
         vx: 0,
         weight: 245,
         resistance: 0.52,
         friction: 58,
         tensionThreshold: 0.64,
+        hasCargo: true,
+        reloadTimer: 0,
+        westDeliveryX: 565,
+        eastDeliveryX: 740,
         strain: 0,
         moving: false,
         rumbleY: 0,
@@ -78,6 +87,10 @@ export class BargeSystem {
         resistance: 0.45,
         friction: 50,
         tensionThreshold: 0.58,
+        hasCargo: true,
+        reloadTimer: 0,
+        westDeliveryX: null,
+        eastDeliveryX: 1045,
         strain: 0,
         moving: false,
         rumbleY: 0,
@@ -172,6 +185,28 @@ export class BargeSystem {
       chain.anchor.x = barge.x;
       chain.anchor.y = barge.y + barge.height / 2;
 
+      // Supply delivery & reload tracking
+      if (!barge.hasCargo) {
+        barge.reloadTimer -= dt;
+        const awayFromWest =
+          barge.westDeliveryX === null || barge.x > barge.westDeliveryX + 35;
+        const awayFromEast =
+          barge.eastDeliveryX === null || barge.x < barge.eastDeliveryX - 35;
+        if (barge.reloadTimer <= 0 && awayFromWest && awayFromEast) {
+          barge.hasCargo = true;
+        }
+      } else {
+        if (barge.westDeliveryX !== null && barge.x <= barge.westDeliveryX) {
+          barge.hasCargo = false;
+          barge.reloadTimer = 2.0;
+          hooks.onDeliver?.(barge, 'west');
+        } else if (barge.eastDeliveryX !== null && barge.x >= barge.eastDeliveryX) {
+          barge.hasCargo = false;
+          barge.reloadTimer = 2.0;
+          hooks.onDeliver?.(barge, 'east');
+        }
+      }
+
       if (barge.moving) {
         barge.feedbackAccum += Math.abs(barge.vx) * dt;
         if (barge.feedbackAccum >= 14) {
@@ -258,10 +293,10 @@ export class BargeSystem {
     ctx.fill();
     ctx.stroke();
 
-    // Ore cargo crystals sitting on deck
-    ctx.fillStyle = facet.primary;
+    // Ore cargo crystals sitting on deck (bright when loaded, dim when empty)
+    ctx.fillStyle = barge.hasCargo ? facet.primary : '#2f2542';
     ctx.shadowColor = facet.primary;
-    ctx.shadowBlur = barge.moving ? 14 : 7;
+    ctx.shadowBlur = barge.hasCargo ? (barge.moving ? 14 : 8) : 0;
     ctx.beginPath();
     ctx.moveTo(-22, -halfH);
     ctx.lineTo(-14, -halfH - 12);
