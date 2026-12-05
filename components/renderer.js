@@ -23,6 +23,7 @@ export class GameRenderer {
     ctx.save();
     state.environment.renderBackground(ctx, state.elapsed);
     state.environment.renderMidground(ctx, state.elapsed);
+    state.waterCurrents.renderWaterAndParticles(ctx, state.elapsed);
     state.chainSystem.render(ctx, state.elapsed);
     state.bargeSystem.render(ctx);
     this._drawPulses(ctx, state.pulses);
@@ -30,6 +31,7 @@ export class GameRenderer {
     this._drawParticles(ctx, state.particles);
     state.player.render(ctx);
     state.environment.renderForeground(ctx, state.elapsed);
+    state.waterCurrents.renderIndicator(ctx, width);
     this._drawFacetSelector(ctx, state.player, width, height);
     ctx.restore();
   }

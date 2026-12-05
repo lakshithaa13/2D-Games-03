@@ -3,6 +3,7 @@ import { GeodeEnvironment } from './environment.js';
 import { Player } from './player.js';
 import { ChainSystem } from './chains.js';
 import { BargeSystem } from './barges.js';
+import { WaterCurrentSystem } from './currents.js';
 import { SoundEffects } from './audio.js';
 
 /**
@@ -27,6 +28,7 @@ export class GeodeShiftGame {
     this.environment = new GeodeEnvironment();
     this.chainSystem = new ChainSystem();
     this.bargeSystem = new BargeSystem();
+    this.waterCurrents = new WaterCurrentSystem();
     this.sfx = new SoundEffects();
   }
 
@@ -42,6 +44,7 @@ export class GeodeShiftGame {
     this.pulses = [];
     this.chainSystem.reset();
     this.bargeSystem.reset();
+    this.waterCurrents.reset();
     this._emitHud();
     this.callbacks.onStateChange?.(this.mode);
   }
@@ -104,6 +107,7 @@ export class GeodeShiftGame {
   update(dt, input) {
     this.elapsed += dt;
     this.environment.update(dt);
+    this.waterCurrents.update(dt, this.elapsed);
 
     if (this.mode !== 'playing') {
       return;
@@ -128,14 +132,19 @@ export class GeodeShiftGame {
         this._spawnCollisionDust(chain.capstan.x, chain.capstan.y - 26, 'top');
       },
     });
-    this.bargeSystem.update(dt, this.chainSystem.chains, {
-      onMoveFeedback: (barge) => {
-        this._spawnCollisionDust(barge.x, barge.y - barge.height / 2 - 6, 'bottom');
-      },
-      onGroan: (barge) => {
-        this.sfx.playBargeGroan(barge.strain);
-      },
-    });
+    this.bargeSystem.update(
+      dt,
+      this.chainSystem.chains,
+      this.waterCurrents.getForce(),
+      {
+        onMoveFeedback: (barge) => {
+          this._spawnCollisionDust(barge.x, barge.y - barge.height / 2 - 6, 'bottom');
+        },
+        onGroan: (barge) => {
+          this.sfx.playBargeGroan(barge.strain);
+        },
+      }
+    );
     this._updateSpawning(dt);
     this._updateShards(dt);
     this._updatePulses(dt);

@@ -88,12 +88,13 @@ export class BargeSystem {
   }
 
   /**
-   * Update barge physics from connected chain tension and sync chain anchor hitch.
+   * Update barge physics from connected chain tension and shifting water currents.
    * @param {number} dt
    * @param {Array} chains
+   * @param {number} [currentForce=0] - signed current force (-1..+1)
    * @param {{ onMoveFeedback?: (barge: object) => void, onGroan?: (barge: object) => void }} [hooks]
    */
-  update(dt, chains, hooks = {}) {
+  update(dt, chains, currentForce = 0, hooks = {}) {
     const chainMap = new Map(chains.map((c) => [c.id, c]));
 
     for (const barge of this.barges) {
@@ -127,6 +128,9 @@ export class BargeSystem {
         }
         barge.strain = Math.max(0, barge.strain - dt * 2.5);
       }
+
+      // Apply shifting subterranean water current force to the barge
+      netForce += currentForce * 62;
 
       // Apply acceleration scaled by heavy barge weight
       const accel = (netForce / barge.weight) * 140;
