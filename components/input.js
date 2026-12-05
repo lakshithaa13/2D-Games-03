@@ -123,6 +123,17 @@ export class InputController {
     return x;
   }
 
+  /**
+   * Returns capstan rotation axis (-1 = slacken/CCW, +1 = tighten/CW, 0 = idle).
+   * @returns {number}
+   */
+  getCapstanRotateAxis() {
+    let dir = 0;
+    if (this.keys.has('KeyZ') || this.keys.has('KeyJ')) dir -= 1;
+    if (this.keys.has('KeyX') || this.keys.has('KeyL')) dir += 1;
+    return dir;
+  }
+
   destroy() {
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);

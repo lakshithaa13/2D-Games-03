@@ -2,6 +2,7 @@ import { CONFIG, DEPTH_NUMERALS } from './config.js';
 import { GeodeEnvironment } from './environment.js';
 import { Player } from './player.js';
 import { ChainSystem } from './chains.js';
+import { SoundEffects } from './audio.js';
 
 /**
  * Core game state and simulation for GEODE SHIFT.
@@ -24,9 +25,11 @@ export class GeodeShiftGame {
     this.pulses = [];
     this.environment = new GeodeEnvironment();
     this.chainSystem = new ChainSystem();
+    this.sfx = new SoundEffects();
   }
 
   startNewRun() {
+    this.sfx.unlock();
     this.mode = 'playing';
     this.score = 0;
     this.depth = 1;
@@ -52,14 +55,18 @@ export class GeodeShiftGame {
 
   shiftFacet(indexOrDelta, absolute = false) {
     if (this.mode !== 'playing') return;
+    this.sfx.unlock();
     this.player.shiftFacet(indexOrDelta, absolute);
+    this.sfx.playCrystalChime(this.player.facetIndex);
   }
 
   interactChain() {
     if (this.mode !== 'playing') return;
+    this.sfx.unlock();
     const result = this.chainSystem.activateNearest(this.player);
     if (!result) return;
 
+    this.sfx.playChainLatch(result.action === 'attached');
     const color =
       result.action === 'attached'
         ? CONFIG.FACETS[result.chain.facetIndex].primary
@@ -103,7 +110,16 @@ export class GeodeShiftGame {
     for (const hit of collisions) {
       this._spawnCollisionDust(hit.x, hit.y, hit.side);
     }
-    this.chainSystem.update(dt, this.player);
+    const rotateAxis = input.getCapstanRotateAxis();
+    if (rotateAxis !== 0) {
+      this.sfx.unlock();
+    }
+    this.chainSystem.update(dt, this.player, rotateAxis, {
+      onRatchet: (chain) => {
+        this.sfx.playRatchetClick(chain.tension);
+        this._spawnCollisionDust(chain.capstan.x, chain.capstan.y - 26, 'top');
+      },
+    });
     this._updateSpawning(dt);
     this._updateShards(dt);
     this._updatePulses(dt);
@@ -170,6 +186,7 @@ export class GeodeShiftGame {
       if (dist <= shard.radius + this.player.radius) {
         if (shard.facetIndex === this.player.facetIndex) {
           this._spawnBurst(shard.x, shard.y, CONFIG.FACETS[shard.facetIndex].primary);
+          this.sfx.playCrystalChime(shard.facetIndex);
           this._addScore(10);
         } else {
           this._spawnBurst(shard.x, shard.y, '#ef4444');

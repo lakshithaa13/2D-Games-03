@@ -1,9 +1,11 @@
 import { CONFIG } from './config.js';
 
+const TOOTH_STEP = Math.PI / 4;
+
 /**
- * Interactive anchor chains connected to mechanical capstans.
- * Tracks length, tension, attachment, and release states, and renders
- * animated chains using Canvas lines.
+ * Interactive quartz-facet capstan machines and anchor chains.
+ * Connects keyboard capstan rotation to chain length, tension,
+ * counterweight movement, mechanical animations, and audio feedback.
  */
 export class ChainSystem {
   constructor() {
@@ -18,7 +20,7 @@ export class ChainSystem {
     const definitions = [
       {
         id: 'west-capstan',
-        name: 'West Anchor',
+        name: 'Amethyst Capstan',
         capstanX: 245,
         capstanY: 486,
         anchorX: 265,
@@ -27,7 +29,7 @@ export class ChainSystem {
       },
       {
         id: 'altar-capstan',
-        name: 'Sanctum Anchor',
+        name: 'Aether Capstan',
         capstanX: 640,
         capstanY: 554,
         anchorX: 640,
@@ -36,7 +38,7 @@ export class ChainSystem {
       },
       {
         id: 'east-capstan',
-        name: 'East Anchor',
+        name: 'Ember Capstan',
         capstanX: 1035,
         capstanY: 472,
         anchorX: 1020,
@@ -54,19 +56,24 @@ export class ChainSystem {
         capstan: {
           x: def.capstanX,
           y: def.capstanY,
-          radius: 18,
+          radius: 19,
           gearAngle: idx * 0.6,
+          pinionAngle: -idx * 0.9,
+          pawlKick: 0,
+          rotationDir: 0,
+          feedbackTimer: 0,
+          toothAccumulator: 0,
         },
         anchor: {
           x: def.anchorX,
           y: def.anchorY,
         },
-        // Explicit chain state variables
+        // Chain & mechanical state variables
         restLength,
-        minLength: restLength,
-        maxLength: restLength + 95,
+        minLength: restLength - 24,
+        maxLength: restLength + 110,
         length: restLength,
-        tension: 0.92,
+        tension: 0.82,
         attached: true,
         released: false,
         inRange: false,
@@ -76,47 +83,107 @@ export class ChainSystem {
   }
 
   /**
-   * Update chain proximity, length, tension, attachment/release animation.
+   * Update capstan proximity, manual keyboard rotation, chain length,
+   * tension, counterweight movement, and mechanical animations.
    * @param {number} dt
    * @param {{ x: number, y: number }} player
+   * @param {number} rotateAxis - -1 (slacken/CCW), 0, or +1 (tighten/CW)
+   * @param {{ onRatchet?: (chain: object) => void }} [hooks]
    */
-  update(dt, player) {
+  update(dt, player, rotateAxis = 0, hooks = {}) {
+    let activeTarget = null;
+    let bestDist = Infinity;
+
     for (const chain of this.chains) {
       const dist = Math.hypot(
         player.x - chain.capstan.x,
         player.y - (chain.capstan.y - 16)
       );
       chain.inRange = dist <= CONFIG.CHAINS.INTERACT_RADIUS;
-      chain.swayPhase += dt * (chain.released ? 3.2 : 1.4);
+      if (chain.inRange && dist < bestDist) {
+        bestDist = dist;
+        activeTarget = chain;
+      }
+
+      chain.swayPhase += dt * (chain.released ? 3.2 : 1.5);
+      chain.capstan.pawlKick = Math.max(0, chain.capstan.pawlKick - dt * 5.5);
+      chain.capstan.feedbackTimer = Math.max(0, chain.capstan.feedbackTimer - dt);
+      if (chain.capstan.feedbackTimer <= 0) {
+        chain.capstan.rotationDir = 0;
+      }
+    }
+
+    // Apply player keyboard rotation to the nearest in-range capstan
+    if (activeTarget && rotateAxis !== 0) {
+      this._applyManualRotation(activeTarget, rotateAxis, dt, hooks);
+    }
+
+    // Passive settle when released or auto-reeling
+    for (const chain of this.chains) {
+      if (chain === activeTarget && rotateAxis !== 0) continue;
 
       if (chain.released) {
-        // Unlatched: length extends, tension drops, gear unwinds
         if (chain.length < chain.maxLength) {
-          chain.length = Math.min(
-            chain.maxLength,
-            chain.length + CONFIG.CHAINS.RELEASE_SPEED * dt
-          );
-          chain.capstan.gearAngle -= 4.8 * dt;
+          const delta = CONFIG.CHAINS.RELEASE_SPEED * 0.75 * dt;
+          chain.length = Math.min(chain.maxLength, chain.length + delta);
+          this._advanceGear(chain, -3.8 * dt, hooks);
         }
-        chain.tension = Math.max(0.08, chain.tension - 2.4 * dt);
+        chain.tension = Math.max(0.06, chain.tension - 1.8 * dt);
       } else {
-        // Reeling / attached: length tightens to restLength, tension builds
-        if (chain.length > chain.minLength) {
-          chain.length = Math.max(
-            chain.minLength,
-            chain.length - CONFIG.CHAINS.REEL_SPEED * dt
-          );
-          chain.capstan.gearAngle += 5.2 * dt;
-        } else {
-          chain.attached = true;
-        }
-        chain.tension = Math.min(0.95, chain.tension + 2.1 * dt);
+        // Gentle tension stabilization based on current chain length
+        const norm =
+          (chain.length - chain.minLength) /
+          Math.max(1, chain.maxLength - chain.minLength);
+        const targetTension = Math.max(0.15, Math.min(1.0, 1.0 - norm * 0.85));
+        chain.tension += (targetTension - chain.tension) * Math.min(1, dt * 4);
       }
     }
   }
 
+  _applyManualRotation(chain, dir, dt, hooks) {
+    const spinSpeed = 4.6 * dir;
+    this._advanceGear(chain, spinSpeed * dt, hooks);
+
+    chain.capstan.rotationDir = dir;
+    chain.capstan.feedbackTimer = 0.22;
+
+    if (dir > 0) {
+      // Clockwise: wind chain tighter, increase tension, pull counterweight up
+      chain.released = false;
+      chain.attached = true;
+      chain.length = Math.max(
+        chain.minLength,
+        chain.length - CONFIG.CHAINS.REEL_SPEED * dt
+      );
+      chain.tension = Math.min(1.0, chain.tension + 0.95 * dt);
+    } else {
+      // Counter-clockwise: unwind chain, lower tension, drop counterweight
+      chain.length = Math.min(
+        chain.maxLength,
+        chain.length + CONFIG.CHAINS.RELEASE_SPEED * 0.7 * dt
+      );
+      chain.tension = Math.max(0.06, chain.tension - 0.95 * dt);
+      if (chain.length >= chain.maxLength - 8) {
+        chain.released = true;
+        chain.attached = false;
+      }
+    }
+  }
+
+  _advanceGear(chain, angleDelta, hooks) {
+    chain.capstan.gearAngle += angleDelta;
+    chain.capstan.pinionAngle -= angleDelta * 1.65;
+    chain.capstan.toothAccumulator += Math.abs(angleDelta);
+
+    if (chain.capstan.toothAccumulator >= TOOTH_STEP) {
+      chain.capstan.toothAccumulator -= TOOTH_STEP;
+      chain.capstan.pawlKick = 1;
+      hooks.onRatchet?.(chain);
+    }
+  }
+
   /**
-   * Toggle attachment/release on the nearest in-range capstan.
+   * Toggle quick-latch / quick-release on the nearest in-range capstan.
    * @param {{ x: number, y: number }} player
    * @returns {{ chain: object, action: 'released' | 'attached' } | null}
    */
@@ -140,25 +207,23 @@ export class ChainSystem {
     if (best.released) {
       best.released = false;
       best.attached = true;
+      best.length = best.restLength;
+      best.tension = 0.85;
+      best.capstan.pawlKick = 1;
       return { chain: best, action: 'attached' };
     }
 
     best.released = true;
     best.attached = false;
+    best.capstan.pawlKick = 1;
     return { chain: best, action: 'released' };
   }
 
-  /**
-   * Render anchor points, animated Canvas-line chains, mechanical capstans,
-   * and interaction prompts.
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {number} elapsed
-   */
   render(ctx, elapsed) {
     for (const chain of this.chains) {
       this._drawChainLine(ctx, chain, elapsed);
       this._drawAnchorMount(ctx, chain);
-      this._drawCapstan(ctx, chain);
+      this._drawCapstanMachine(ctx, chain);
       if (chain.inRange) {
         this._drawPrompt(ctx, chain);
       }
@@ -168,26 +233,28 @@ export class ChainSystem {
   _drawChainLine(ctx, chain, elapsed) {
     const facet = CONFIG.FACETS[chain.facetIndex];
     const startX = chain.capstan.x;
-    const startY = chain.capstan.y - 14;
+    const startY = chain.capstan.y - 16;
 
-    // When released, the top end detaches and swings below the anchor
-    const releaseDrop = chain.released
-      ? Math.min(84, (chain.length - chain.minLength) * 0.85)
-      : 0;
-    const endX =
-      chain.anchor.x +
-      (chain.released ? Math.sin(chain.swayPhase) * 26 : 0);
-    const endY = chain.anchor.y + releaseDrop;
+    // Counterweight / hanging end moves vertically with chain length
+    const extension = Math.max(0, chain.length - chain.minLength);
+    const dropY = extension * 0.78;
+    const swayX =
+      Math.sin(chain.swayPhase) * (chain.released ? 24 : 4 * (1 - chain.tension));
 
-    const sag = (1 - chain.tension) * 48 + Math.sin(elapsed * 2 + chain.swayPhase) * (chain.released ? 8 : 2);
+    const endX = chain.anchor.x + swayX;
+    const endY = chain.anchor.y + dropY;
+
+    const sag =
+      (1 - chain.tension) * 52 +
+      Math.sin(elapsed * 2 + chain.swayPhase) * (chain.released ? 8 : 2);
     const segments = CONFIG.CHAINS.SEGMENTS;
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Outer metallic chain spine
-    ctx.strokeStyle = chain.tension > 0.7 ? '#b7a487' : '#6e6357';
+    // Metallic chain spine
+    ctx.strokeStyle = chain.tension > 0.72 ? '#ccb693' : '#6e6357';
     ctx.lineWidth = 4.5;
     ctx.beginPath();
     for (let i = 0; i <= segments; i++) {
@@ -199,7 +266,7 @@ export class ChainSystem {
     }
     ctx.stroke();
 
-    // Alternating chain link highlights
+    // Alternating glowing link highlights
     ctx.strokeStyle = chain.attached ? facet.core : '#9b8d7a';
     ctx.lineWidth = 2;
     ctx.setLineDash([7, 7]);
@@ -214,14 +281,23 @@ export class ChainSystem {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Released chain free hook
-    if (chain.released) {
-      ctx.strokeStyle = '#d4a65a';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(endX, endY + 5, 5, 0, Math.PI * 1.4);
-      ctx.stroke();
-    }
+    // Moving quartz counterweight / anchor crystal at the chain's upper end
+    ctx.save();
+    ctx.translate(endX, endY);
+    ctx.fillStyle = facet.primary;
+    ctx.strokeStyle = facet.core;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = facet.primary;
+    ctx.shadowBlur = 10 + chain.tension * 10;
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(7, 2);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-7, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
 
     ctx.restore();
   }
@@ -240,74 +316,129 @@ export class ChainSystem {
     ctx.restore();
   }
 
-  _drawCapstan(ctx, chain) {
-    const { x, y, radius, gearAngle } = chain.capstan;
+  _drawCapstanMachine(ctx, chain) {
+    const { x, y, radius, gearAngle, pinionAngle, pawlKick, rotationDir, feedbackTimer } =
+      chain.capstan;
     const facet = CONFIG.FACETS[chain.facetIndex];
 
     ctx.save();
-    ctx.translate(x, y - 14);
+    ctx.translate(x, y - 16);
 
-    // Pedestal base
-    ctx.fillStyle = '#1b1428';
+    // Pedestal housing with tension indicator strip
+    ctx.fillStyle = '#181224';
     ctx.strokeStyle = chain.inRange ? '#f3d28f' : '#4a3c66';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-16, 14);
-    ctx.lineTo(-10, 0);
-    ctx.lineTo(10, 0);
-    ctx.lineTo(16, 14);
+    ctx.moveTo(-20, 16);
+    ctx.lineTo(-12, -2);
+    ctx.lineTo(12, -2);
+    ctx.lineTo(20, 16);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Rotating mechanical gear wheel
+    // Secondary interlocking pinion gear (top-right)
+    ctx.save();
+    ctx.translate(18, -8);
+    ctx.rotate(pinionAngle);
+    this._drawGearPolygon(ctx, 9, 6, '#241c33', '#9b8d7a');
+    ctx.restore();
+
+    // Main rotating gear wheel
     ctx.save();
     ctx.rotate(gearAngle);
-    ctx.fillStyle = '#2b2238';
-    ctx.strokeStyle = chain.attached ? '#d4a65a' : '#7b708f';
-    ctx.lineWidth = 2;
+    this._drawGearPolygon(
+      ctx,
+      radius,
+      8,
+      '#2a2038',
+      chain.attached ? '#e8b966' : '#7b708f'
+    );
 
-    const teeth = 8;
+    // Faceted quartz crystal core inside the capstan hub
+    ctx.shadowColor = facet.primary;
+    ctx.shadowBlur = 10 + chain.tension * 12;
+    ctx.fillStyle = facet.primary;
+    ctx.strokeStyle = facet.core;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    for (let i = 0; i < teeth; i++) {
-      const a = (i / teeth) * Math.PI * 2;
-      const rOuter = radius;
-      const rInner = radius - 5;
-      ctx.lineTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
-      ctx.lineTo(Math.cos(a + 0.18) * rOuter, Math.sin(a + 0.18) * rOuter);
-      ctx.lineTo(Math.cos(a + 0.25) * rInner, Math.sin(a + 0.25) * rInner);
-      ctx.lineTo(Math.cos(a + 0.55) * rInner, Math.sin(a + 0.55) * rInner);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = Math.cos(a) * 7.5;
+      const py = Math.sin(a) * 7.5;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
-    // Inner rune core on capstan axle
-    ctx.fillStyle = chain.attached ? facet.primary : '#473e57';
+    // Spring-loaded mechanical ratchet pawl
+    ctx.save();
+    ctx.translate(-16, -15);
+    ctx.rotate(-0.35 - pawlKick * 0.35);
+    ctx.fillStyle = '#d4a65a';
     ctx.beginPath();
-    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.roundRect(0, -2.5, 13, 5, 2);
     ctx.fill();
     ctx.restore();
+
+    // Rotation feedback arc when player is actively turning the capstan
+    if (feedbackTimer > 0 && rotationDir !== 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, feedbackTimer * 4.5);
+      ctx.strokeStyle = facet.core;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (rotationDir > 0) {
+        ctx.arc(0, 0, radius + 7, -Math.PI * 0.75, Math.PI * 0.1);
+      } else {
+        ctx.arc(0, 0, radius + 7, Math.PI * 0.9, Math.PI * 1.75);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.restore();
   }
 
+  _drawGearPolygon(ctx, radius, teeth, fillColor, strokeColor) {
+    ctx.fillStyle = fillColor;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a = (i / teeth) * Math.PI * 2;
+      const step = (Math.PI * 2) / teeth;
+      const rOuter = radius;
+      const rInner = radius - 4.5;
+      ctx.lineTo(Math.cos(a) * rOuter, Math.sin(a) * rOuter);
+      ctx.lineTo(Math.cos(a + step * 0.25) * rOuter, Math.sin(a + step * 0.25) * rOuter);
+      ctx.lineTo(Math.cos(a + step * 0.35) * rInner, Math.sin(a + step * 0.35) * rInner);
+      ctx.lineTo(Math.cos(a + step * 0.8) * rInner, Math.sin(a + step * 0.8) * rInner);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
   _drawPrompt(ctx, chain) {
     const { x, y } = chain.capstan;
-    const label = chain.released ? 'F · ATTACH CHAIN' : 'F · RELEASE CHAIN';
     const tensionPct = Math.round(chain.tension * 100);
+    const facet = CONFIG.FACETS[chain.facetIndex];
 
     ctx.save();
     ctx.font = '600 11px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const boxW = 132;
-    const boxH = 26;
+    const boxW = 176;
+    const boxH = 38;
     const boxX = x - boxW / 2;
-    const boxY = y - 62;
+    const boxY = y - 78;
 
-    ctx.fillStyle = 'rgba(13, 10, 22, 0.9)';
+    ctx.fillStyle = 'rgba(13, 10, 22, 0.92)';
     ctx.strokeStyle = '#e8b966';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -316,12 +447,21 @@ export class ChainSystem {
     ctx.stroke();
 
     ctx.fillStyle = '#f3d28f';
-    ctx.fillText(label, x, boxY + 13);
+    ctx.fillText('Z / X  ROTATE   ·   F  LATCH', x, boxY + 13);
 
-    // Small tension readout above prompt
+    // Tension bar inside prompt
+    const barW = 140;
+    const barH = 5;
+    const barX = x - barW / 2;
+    const barY = boxY + 25;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = facet.primary;
+    ctx.fillRect(barX, barY, barW * chain.tension, barH);
+
     ctx.font = '500 10px Inter, sans-serif';
     ctx.fillStyle = '#bfb4d4';
-    ctx.fillText(`TENSION ${tensionPct}%`, x, boxY - 9);
+    ctx.fillText(`${chain.name.toUpperCase()} · ${tensionPct}%`, x, boxY - 9);
     ctx.restore();
   }
 }
