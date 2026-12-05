@@ -3,6 +3,23 @@ import { GeodeShiftGame } from './components/game.js';
 import { InputController } from './components/input.js';
 import { GameRenderer } from './components/renderer.js';
 
+// Polyfill roundRect for older browsers / embedded webviews
+if (
+  typeof CanvasRenderingContext2D !== 'undefined' &&
+  !CanvasRenderingContext2D.prototype.roundRect
+) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r = 0) {
+    const radius = Math.min(r, w / 2, h / 2);
+    this.moveTo(x + radius, y);
+    this.arcTo(x + w, y, x + w, y + h, radius);
+    this.arcTo(x + w, y + h, x, y + h, radius);
+    this.arcTo(x, y + h, x, y, radius);
+    this.arcTo(x, y, x + w, y, radius);
+    this.closePath();
+    return this;
+  };
+}
+
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 const stage = document.getElementById('canvas-stage');
@@ -189,8 +206,19 @@ input.setActionHandlers({
   },
   onJumpRelease: () => game.player.releaseJump(),
   onInteract: () => game.interactChain(),
+  onRestart: () => game.restartCurrentLevel(),
   onPulse: () => game.triggerPulse(),
-  onPause: () => game.togglePause(),
+  onPause: () => {
+    if (settingsModal.classList.contains('visible')) {
+      settingsModal.classList.remove('visible');
+      return;
+    }
+    if (instructionsModal.classList.contains('visible')) {
+      instructionsModal.classList.remove('visible');
+      return;
+    }
+    game.togglePause();
+  },
 });
 
 btnStart.addEventListener('click', () => {

@@ -229,6 +229,9 @@ export class Player {
           this.isJumping = false;
           if (plat.vx) {
             this.x += plat.vx * dt;
+            for (const solid of world.solids) {
+              resolveSolidAABB(this, solid, 'x');
+            }
           }
           if (plat.vy) {
             this.y += plat.vy * dt;

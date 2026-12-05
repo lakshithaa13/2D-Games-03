@@ -108,7 +108,8 @@ export function resolveOneWayPlatform(entity, prevBottom, platform) {
   }
 
   const currBottom = box.y + box.h;
-  const crossedTop = prevBottom <= platform.y + 4 && currBottom >= platform.y;
+  const liftAllowance = platform.vy && platform.vy < 0 ? Math.abs(platform.vy) * 0.06 : 0;
+  const crossedTop = prevBottom <= platform.y + 6 + liftAllowance && currBottom >= platform.y;
   if (!crossedTop) {
     return { hit: false, side: null };
   }

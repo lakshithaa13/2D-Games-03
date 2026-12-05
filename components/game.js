@@ -64,6 +64,16 @@ export class GeodeShiftGame {
     this.hazardSystem.loadLevel(cfg);
     this.mechanismSystem.loadLevel(cfg);
 
+    // Place player cleanly on the center platform for this level
+    const centerPlat = cfg.platforms?.[1];
+    if (centerPlat) {
+      this.player.x = centerPlat.x + centerPlat.w / 2;
+      this.player.y = centerPlat.y - this.player.height / 2;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.onGround = true;
+    }
+
     if (showBanner) {
       this.levelBannerText = `LEVEL ${cfg.numeral} · ${cfg.name}`;
       this.levelBannerTimer = 2.8;
